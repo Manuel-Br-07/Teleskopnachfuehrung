@@ -41,5 +41,7 @@ public:
     float getCurrentPosTilt() ;
 
     void homingLogic();
-    void gotoLogic();
+    void gotoMoveLogic();
+    void zyklusLogic();
+    void zyklusUpdate();
 };

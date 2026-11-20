@@ -50,13 +50,17 @@ bool Homed = false;   // Flag, das angibt, ob das Teleskop bereits referenziert 
 int HomingState = 0; // Zustand der Referenzfahrt: 0 = Homing abgeschlossen; 1 = Initialisierung; 2 = PAN-Endstop freifahren, warten; 3 = TILT-Endstop freifahren, warten; 10–14 = PAN-Referenzfahrt; 20–24 = TILT-Referenzfahrt; 30 = Referenzfahrt abgeschlossen, Position auf Null setzen.
 bool Nulled = false; // Flag, das angibt, ob das Teleskop bereits auf Null gesetzt wurde (Referenzposition definiert).
 bool GotoActive = false; // Flag, das angibt, ob eine gotoPosition()-Bewegung aktiv ist.
+bool MoveActive = false; // Flag, das angibt, ob eine manuelle Bewegung aktiv ist.
 bool FollowActive = false; // Flag, das angibt, ob die Nachführung aktiv ist.
 
 float nullPosPan = 0;  // Nullposition in Grad
 float nullPosTilt = 0; // Nullposition in Grad
 
 float speed = 5;        // Geschwindigkeit in Grad pro Sekunde
-float acceleration = 5; // Beschleunigung in Grad pro Sekunde^2
+float acceleration = 10; // Beschleunigung in Grad pro Sekunde^2
+
+float Zykluszeit = 500; // Zykluszeit in Millisekunden für die Bewegungsplanung
+unsigned long letzteZykluszeit = 0; // Zeitstempel der letzten Zyklusausführung
 
 // Initialisierung der Motoren, Sensoren und internen Zustände.
 void MotionPlanner::begin()
@@ -70,10 +74,17 @@ void MotionPlanner::update()
 {
     // TODO: Bewegungszustand fortschreiben und Motoren aktualisieren.
     homingLogic(); // Referenzfahrt-Logik aufrufen
-    // Serial.println("PAN: " + String(digitalRead(PAN_endstop1)) + " " + String(digitalRead(PAN_endstop2)) + " TILT: " + String(digitalRead(TILT_endstop)));
-    gotoLogic(); // GOTO-Logik aufrufen (kontrolliert die Bewegung und resettet die Flags, wenn die Bewegung abgeschlossen ist)
+    gotoMoveLogic(); // GOTO-Logik aufrufen (kontrolliert die Bewegung und resettet die Flags, wenn die Bewegung abgeschlossen ist)
+    zyklusLogic(); // Fuehrt die Zyklusarbeit im festgelegten Intervall aus.
+    
+}
+
+void MotionPlanner::zyklusUpdate()
+{
+    // Hier die zyklisch auszufuehrende Arbeit einfuegen.
     Serial.println("PAN: " + String(getCurrentPosPan()) + " TILT: " + String(getCurrentPosTilt()));
 }
+
 
 void MotionPlanner::gotoPosition(float azimuth, float altitude)
 {
@@ -196,8 +207,9 @@ void MotionPlanner::gotoPosition(float azimuth, float altitude)
 void MotionPlanner::setFollow(float rate, bool enabled)
 {
     // TODO: Nachführung ein- oder ausschalten und Rate setzen.
-    if (Homed)
+    if (Homed && Nulled)
     {
+
     }
 }
 
@@ -212,38 +224,70 @@ void MotionPlanner::setNull(float referenceAzimuth, float referenceAltitude)
     // TODO: aktuelle Teleskopausrichtung auf Referenzwerte setzen.
     if (Homed)
     {
+        nullPosPan = referenceAzimuth;
+        nullPosTilt = referenceAltitude;
+
+        panStepper->setCurrentPosition(lroundf(referenceAzimuth * STEP_PER_DEGREE));
+        tiltStepper->setCurrentPosition(lroundf(referenceAltitude * STEP_PER_DEGREE));
+
+        ::Nulled = true;
+        Serial.println("+Nullpunkt PAN " + String(nullPosPan) + " TILT " + String(nullPosTilt));
     }
 }
 
-void MotionPlanner::moveUp(float speed)
+void MotionPlanner::moveUp(float tempSpeed)
 {
     if (Homed)
     {
+        if(tempSpeed > MAX_SPEED)
+        {
+            tempSpeed = MAX_SPEED;
+        }
+        tiltStepper->setSpeedInHz(tempSpeed * STEP_PER_DEGREE);
         tiltStepper->moveTo(MAX_POSITION_TILT * STEP_PER_DEGREE);
+        tiltStepper->setSpeedInHz(speed * STEP_PER_DEGREE);
     }
 }
 
-void MotionPlanner::moveDown(float speed)
+void MotionPlanner::moveDown(float tempSpeed)
 {
     if (Homed)
     {
+        if(tempSpeed > MAX_SPEED)
+        {
+            tempSpeed = MAX_SPEED;
+        }
+        tiltStepper->setSpeedInHz(tempSpeed * STEP_PER_DEGREE);
         tiltStepper->moveTo(MIN_POSITION_TILT * STEP_PER_DEGREE);
+        tiltStepper->setSpeedInHz(speed * STEP_PER_DEGREE);
     }
 }
 
-void MotionPlanner::moveLeft(float speed)
+void MotionPlanner::moveLeft(float tempSpeed)
 {
     if (Homed)
     {
+        if(tempSpeed > MAX_SPEED)
+        {
+            tempSpeed = MAX_SPEED;
+        }
+        panStepper->setSpeedInHz(tempSpeed * STEP_PER_DEGREE);
         panStepper->moveTo(MIN_POSITION_PAN * STEP_PER_DEGREE);
+        panStepper->setSpeedInHz(speed * STEP_PER_DEGREE);
     }
 }
 
-void MotionPlanner::moveRight(float speed)
+void MotionPlanner::moveRight(float tempSpeed)
 {
     if (Homed)
     {
+        if(tempSpeed > MAX_SPEED)
+        {
+            tempSpeed = MAX_SPEED;
+        }
+        panStepper->setSpeedInHz(tempSpeed * STEP_PER_DEGREE);
         panStepper->moveTo(MAX_POSITION_PAN * STEP_PER_DEGREE);
+        panStepper->setSpeedInHz(speed * STEP_PER_DEGREE);
     }
 }
 
@@ -251,6 +295,9 @@ void MotionPlanner::stopMotion()
 {
     tiltStepper->stopMove();
     panStepper->stopMove();
+
+    ::GotoActive = false;
+    ::MoveActive = false;
 }
 
 void MotionPlanner::emergencyStop()
@@ -265,6 +312,9 @@ void MotionPlanner::emergencyStop()
     ::Homed = false;
     ::Nulled = false;
     ::HomingState = 0;
+    
+    ::GotoActive = false;
+    ::MoveActive = false;
 }
 
 void MotionPlanner::setSpeed(float speed)
@@ -377,16 +427,19 @@ void MotionPlanner::initializeSteppers()
     panStepper->setAcceleration(acceleration * STEP_PER_DEGREE);
 }
 
+// Gibt die aktuelle Position des Pan-Motors in Grad zurück.
 float MotionPlanner::getCurrentPosPan()
 {
     return panStepper->getCurrentPosition() / STEP_PER_DEGREE;
 }
 
+// Gibt die aktuelle Position des Tilt-Motors in Grad zurück.
 float MotionPlanner::getCurrentPosTilt()
 {
     return tiltStepper->getCurrentPosition() / STEP_PER_DEGREE;
 }
 
+// Homing-Logik für PAN und TILT
 void MotionPlanner::homingLogic()
 {
     float freifahrwinkel = 10; // in Grad
@@ -432,7 +485,7 @@ void MotionPlanner::homingLogic()
         // PAN-Referenzfahrt starten
         ::HomingState = 10;
         panStepper->setSpeedInHz(schnell_pan * STEP_PER_DEGREE);
-        panStepper->move(-(MAX_POSITION_PAN + 10) * STEP_PER_DEGREE);
+        panStepper->move(-(MAX_POSITION_PAN - MIN_POSITION_PAN + 10) * STEP_PER_DEGREE);
 
         break;
 
@@ -454,7 +507,7 @@ void MotionPlanner::homingLogic()
             {
                 ::HomingState = 10;
                 panStepper->setSpeedInHz(schnell_pan * STEP_PER_DEGREE);
-                panStepper->move(-(MAX_POSITION_PAN + 10) * STEP_PER_DEGREE);
+                panStepper->move(-(MAX_POSITION_PAN - MIN_POSITION_PAN + 10) * STEP_PER_DEGREE);
             }
         }
 
@@ -469,7 +522,7 @@ void MotionPlanner::homingLogic()
         if (!tiltStepper->isRunning())
         {
             ::HomingState = 10;
-            panStepper->move(-(MAX_POSITION_PAN + 10) * STEP_PER_DEGREE);
+            panStepper->move(-(MAX_POSITION_PAN - MIN_POSITION_PAN + 10) * STEP_PER_DEGREE);
         }
 
         break;
@@ -537,7 +590,7 @@ void MotionPlanner::homingLogic()
             tiltStepper->setSpeedInHz(schnell_tilt * STEP_PER_DEGREE);
 
             tiltStepper->move(
-                (MAX_POSITION_TILT + 10) * STEP_PER_DEGREE);
+                (MAX_POSITION_TILT - MIN_POSITION_TILT + 10) * STEP_PER_DEGREE);
 
             ::HomingState = 20;
         }
@@ -625,18 +678,32 @@ void MotionPlanner::homingLogic()
     }
 }
 
-
-
-void MotionPlanner::gotoLogic()
+// Prüft bei jedem update(), ob eine gotoPosition()-Bewegung aktiv ist und ob sie abgeschlossen wurde.
+void MotionPlanner::gotoMoveLogic()
 {
-    if (!GotoActive)
+    if (!GotoActive && !MoveActive)
         return;
 
     if (!panStepper->isRunning() &&
         !tiltStepper->isRunning())
     {
         GotoActive = false;
+        MoveActive = false;
 
-        Serial.println("GOTO abgeschlossen!");
+        Serial.println("GOTO & MOVE beendet!");
+    }
+}
+
+// Prueft bei jedem update(), ob die Zykluszeit abgelaufen ist.
+void MotionPlanner::zyklusLogic()
+{
+    unsigned long jetzt = millis();
+
+    // Die Subtraktion bleibt auch beim Ueberlauf von millis() korrekt.
+    if (jetzt - letzteZykluszeit >= Zykluszeit)
+    {
+        letzteZykluszeit = jetzt;
+        zyklusUpdate();
+        
     }
 }
