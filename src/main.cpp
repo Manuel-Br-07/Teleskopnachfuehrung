@@ -115,7 +115,7 @@ void processLine(char *line) {
         }
         Serial.print("TEST Follow "); Serial.print(rate); Serial.print(' ');
         Serial.println(enabled ? "true" : "false");
-        motionPlanner.setFollow(rate, enabled);
+        motionPlanner.startFollow(rate, enabled);
         Serial.println("+OK");
         return;
     }

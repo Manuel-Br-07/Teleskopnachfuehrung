@@ -15,7 +15,7 @@ public:
     void update(); // Nicht blockierende Bewegungslogik regelmäßig aufrufen.
 
     void gotoPosition(float azimuth, float altitude);
-    void setFollow(float rate, bool enabled);
+    void startFollow(float rate, bool enabled);
     void startHome();
     void setNull(float referenceAzimuth, float referenceAltitude);
 
