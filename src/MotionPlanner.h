@@ -44,4 +44,6 @@ public:
     void gotoMoveLogic();
     void zyklusLogic();
     void zyklusUpdate();
+    void folowingLogic();
+    void kontrollLogik();
 };

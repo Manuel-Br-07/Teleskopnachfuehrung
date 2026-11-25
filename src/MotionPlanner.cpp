@@ -1,7 +1,8 @@
 ﻿#include "MotionPlanner.h"
 #include <Arduino.h>
-#include "FastAccelStepper.h"
+#include <FastAccelStepper.h>
 #include <TMCStepper.h>
+#include <FasTimed.h>
 
 // PAN-Motor: STEP / DIR / ENABLE:
 constexpr int PAN_STEP = 14;
@@ -39,6 +40,9 @@ FastAccelStepperEngine stepperEngine;
 FastAccelStepper *panStepper = nullptr;
 FastAccelStepper *tiltStepper = nullptr;
 
+// FasTimed Initialisierung:
+FasTimed<2> timed(stepperEngine);
+
 constexpr int MAX_SPEED = 12;                                              // Maximalgeschwindigkeit in Grad pro Sekunde
 constexpr float STEP_PER_DEGREE = (200 * MICROSTEPS * 6.6666666667) / 360; // anzahl microsteps(265) * 1,8° * Untersetzung(6,66666) / 360° = Schritte pro Grad
 constexpr float MIN_POSITION_PAN = -258.33;                                // Minimaler Pan-Winkel in Grad
@@ -52,6 +56,8 @@ bool Nulled = false;       // Flag, das angibt, ob das Teleskop bereits auf Null
 bool GotoActive = false;   // Flag, das angibt, ob eine gotoPosition()-Bewegung aktiv ist.
 bool MoveActive = false;   // Flag, das angibt, ob eine manuelle Bewegung aktiv ist.
 bool FollowActive = false; // Flag, das angibt, ob die Nachführung aktiv ist.
+int FolowingState = 0;     // Zustand der Homing Sequenz: 0 = stop; 1 = Warten bis Move Beendet; 2 = überwachung
+bool FolowingRate = 0;
 
 float nullPosPan = 0;  // Nullposition in Grad
 float nullPosTilt = 0; // Nullposition in Grad
@@ -76,6 +82,9 @@ void MotionPlanner::update()
     homingLogic();   // Referenzfahrt-Logik aufrufen
     gotoMoveLogic(); // GOTO-Logik aufrufen (kontrolliert die Bewegung und resettet die Flags, wenn die Bewegung abgeschlossen ist)
     zyklusLogic();   // Fuehrt die Zyklusarbeit im festgelegten Intervall aus.
+    timed.pump();    // FastAccelStepper Engine aktualisieren
+    folowingLogic(); // Folowing-Logik aufrufen
+    // kontrollLogic(); // kontrolliert, ob die Bewegungen in dem definiertern Bereich erfolgen
 }
 
 void MotionPlanner::zyklusUpdate()
@@ -95,7 +104,7 @@ void MotionPlanner::gotoPosition(float azimuth, float altitude)
 
         if (GotoActive ||
             panStepper->isRunning() ||
-            tiltStepper->isRunning() ||MoveActive)
+            tiltStepper->isRunning() || MoveActive)
         {
             Serial.println("Bewegung bereits aktiv!");
             return;
@@ -208,6 +217,22 @@ void MotionPlanner::startFollow(float rate, bool enabled)
     // TODO: Nachführung ein- oder ausschalten und Rate setzen.
     if (Homed && Nulled)
     {
+        if (!enabled)
+        {
+            FolowingState = 0;
+        }
+        else
+        {
+            if (rate < MAX_SPEED)
+            {
+                FolowingRate = rate;
+            }
+
+            if (FolowingState == 0)
+            {
+                FolowingState = 3;
+            }
+        }
     }
     else
     {
@@ -277,7 +302,7 @@ void MotionPlanner::moveDown(float tempSpeed)
             return;
         }
 
-            ::MoveActive = true;
+        ::MoveActive = true;
         if (tempSpeed > MAX_SPEED)
         {
             tempSpeed = MAX_SPEED;
@@ -302,7 +327,7 @@ void MotionPlanner::moveLeft(float tempSpeed)
             Serial.println("Bewegung bereits aktiv!");
             return;
         }
-        
+
         ::MoveActive = true;
         if (tempSpeed > MAX_SPEED)
         {
@@ -455,7 +480,7 @@ void MotionPlanner::initializeDrivers()
     TILT_driver.blank_time(24);
 }
 
-// Initialisiert FastAccelStepper für PAN und TILT.
+// Initialisiert FastAccelStepper und FasTimed für PAN und TILT.
 void MotionPlanner::initializeSteppers()
 {
     stepperEngine.init();
@@ -479,6 +504,12 @@ void MotionPlanner::initializeSteppers()
     MotionPlanner::setSpeed(5);
     tiltStepper->setAcceleration(acceleration * STEP_PER_DEGREE);
     panStepper->setAcceleration(acceleration * STEP_PER_DEGREE);
+
+    timed.addAxis(0, panStepper);
+    timed.addAxis(1, tiltStepper);
+
+    // Aktuelle Positionen übernehmen
+    timed.syncFromSteppers();
 }
 
 // Gibt die aktuelle Position des Pan-Motors in Grad zurück.
@@ -758,5 +789,60 @@ void MotionPlanner::zyklusLogic()
     {
         letzteZykluszeit = jetzt;
         zyklusUpdate();
+    }
+}
+
+void MotionPlanner::folowingLogic()
+{
+    if (::FolowingState == 0)
+    {
+        return;
+    }
+
+    switch (FolowingState)
+    {
+        // ==========================================
+        // INITIALISIERUNG
+        // ==========================================
+
+    case 1:
+    {
+        // warten bis Move beendet
+        if (!panStepper->isRunning() && !tiltStepper->isRunning())
+        {
+            FolowingState = 2;
+            delay(50);
+        }
+        break;
+    }
+
+    case 2:
+    {
+        // überwachung
+        if (panStepper->isQueueEmpty() || tiltStepper->isQueueEmpty())
+        {
+            FolowingState = 3;
+        }
+
+        break;
+    }
+
+    case 3:
+    {
+        // queue Füllen
+
+        FolowingState = 2;
+        break;
+    }
+    }
+}
+
+void MotionPlanner::kontrollLogik()
+{
+    if (MIN_POSITION_PAN > getCurrentPosPan() || MAX_POSITION_PAN < getCurrentPosPan() ||
+        MIN_POSITION_TILT > getCurrentPosTilt() || MAX_POSITION_TILT < getCurrentPosTilt())
+    {
+        emergencyStop();
+        Serial.println("Position außerhalb des Bewegungsbereichs!");
     }
 }
