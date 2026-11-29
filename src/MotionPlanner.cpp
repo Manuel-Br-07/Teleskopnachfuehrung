@@ -2,7 +2,6 @@
 #include <Arduino.h>
 #include <FastAccelStepper.h>
 #include <TMCStepper.h>
-#include <FasTimed.h>
 
 // PAN-Motor: STEP / DIR / ENABLE:
 constexpr int PAN_STEP = 14;
@@ -40,9 +39,6 @@ FastAccelStepperEngine stepperEngine;
 FastAccelStepper *panStepper = nullptr;
 FastAccelStepper *tiltStepper = nullptr;
 
-// FasTimed Initialisierung:
-FasTimed<2> timed(stepperEngine);
-
 constexpr int MAX_SPEED = 12;                                              // Maximalgeschwindigkeit in Grad pro Sekunde
 constexpr float STEP_PER_DEGREE = (200 * MICROSTEPS * 6.6666666667) / 360; // anzahl microsteps(265) * 1,8° * Untersetzung(6,66666) / 360° = Schritte pro Grad
 constexpr float MIN_POSITION_PAN = -258.33;                                // Minimaler Pan-Winkel in Grad
@@ -50,17 +46,10 @@ constexpr float MAX_POSITION_PAN = 659.23 + MIN_POSITION_PAN;              // Ma
 constexpr float MAX_POSITION_TILT = 228.97;                                // Maximaler Tilt-Winkel in Grad
 constexpr float MIN_POSITION_TILT = -(280.16 - MAX_POSITION_TILT);         // Minimaler Tilt-Winkel in Grad
 
-bool Homed = false;        // Flag, das angibt, ob das Teleskop bereits referenziert wurde (Homing durchgeführt).
-int HomingState = 0;       // Zustand der Referenzfahrt: 0 = Homing abgeschlossen; 1 = Initialisierung; 2 = PAN-Endstop freifahren, warten; 3 = TILT-Endstop freifahren, warten; 10–14 = PAN-Referenzfahrt; 20–24 = TILT-Referenzfahrt; 30 = Referenzfahrt abgeschlossen, Position auf Null setzen.
-bool Nulled = false;       // Flag, das angibt, ob das Teleskop bereits auf Null gesetzt wurde (Referenzposition definiert).
-bool GotoActive = false;   // Flag, das angibt, ob eine gotoPosition()-Bewegung aktiv ist.
-bool MoveActive = false;   // Flag, das angibt, ob eine manuelle Bewegung aktiv ist.
-bool FollowActive = false; // Flag, das angibt, ob die Nachführung aktiv ist.
-int FolowingState = 0;     // Zustand der Homing Sequenz: 0 = stop; 1 = Warten bis Move Beendet; 2 = überwachung
-bool FolowingRate = 0;
-
-float nullPosPan = 0;  // Nullposition in Grad
-float nullPosTilt = 0; // Nullposition in Grad
+bool Homed = false;      // Flag, das angibt, ob das Teleskop bereits referenziert wurde (Homing durchgeführt).
+int HomingState = 0;     // Zustand der Referenzfahrt: 0 = Homing abgeschlossen; 1 = Initialisierung; 2 = PAN-Endstop freifahren, warten; 3 = TILT-Endstop freifahren, warten; 10–14 = PAN-Referenzfahrt; 20–24 = TILT-Referenzfahrt; 30 = Referenzfahrt abgeschlossen, Position auf Null setzen.
+bool GotoActive = false; // Flag, das angibt, ob eine gotoPosition()-Bewegung aktiv ist.
+bool MoveActive = false; // Flag, das angibt, ob eine manuelle Bewegung aktiv ist.
 
 float speed = 5;         // Geschwindigkeit in Grad pro Sekunde
 float acceleration = 10; // Beschleunigung in Grad pro Sekunde^2
@@ -82,8 +71,6 @@ void MotionPlanner::update()
     homingLogic();   // Referenzfahrt-Logik aufrufen
     gotoMoveLogic(); // GOTO-Logik aufrufen (kontrolliert die Bewegung und resettet die Flags, wenn die Bewegung abgeschlossen ist)
     zyklusLogic();   // Fuehrt die Zyklusarbeit im festgelegten Intervall aus.
-    timed.pump();    // FastAccelStepper Engine aktualisieren
-    folowingLogic(); // Folowing-Logik aufrufen
     // kontrollLogic(); // kontrolliert, ob die Bewegungen in dem definiertern Bereich erfolgen
 }
 
@@ -93,7 +80,7 @@ void MotionPlanner::zyklusUpdate()
     Serial.println("PAN: " + String(getCurrentPosPan()) + " TILT: " + String(getCurrentPosTilt()));
 }
 
-void MotionPlanner::gotoPosition(float azimuth, float altitude)
+void MotionPlanner::gotoPosition(float azimuth, float altitude, float time)
 {
     // TODO: Zielposition planen.
     if (Homed)
@@ -110,9 +97,9 @@ void MotionPlanner::gotoPosition(float azimuth, float altitude)
             return;
         }
 
-        if (speed <= 0 || acceleration <= 0)
+        if (speed <= 0 || acceleration <= 0 || time < 0)
         {
-            Serial.println("GOTO: Ungueltige Geschwindigkeit!");
+            Serial.println("GOTO: Ungueltige Parameter!");
             return;
         }
 
@@ -162,22 +149,73 @@ void MotionPlanner::gotoPosition(float azimuth, float altitude)
         // 6. Geschwindigkeit und Beschleunigung
         // ==========================================
 
+        // Maximale Geschwindigkeit in Steps/s
+        float maxSpeedSteps = MAX_SPEED * STEP_PER_DEGREE;
+
+        // Gewünschte Geschwindigkeit in Steps/s
         float gotoSpeed = min(speed, (float)MAX_SPEED);
 
-        uint32_t speedPAN = max(1L, lroundf(
-                                        gotoSpeed * STEP_PER_DEGREE * factorPAN));
+        float baseSpeedSteps = gotoSpeed * STEP_PER_DEGREE;
 
-        uint32_t speedTILT = max(1L, lroundf(
-                                         gotoSpeed * STEP_PER_DEGREE * factorTILT));
-
-        uint32_t accelPAN = max(1L, lroundf(
-                                        acceleration * STEP_PER_DEGREE * factorPAN));
-
-        uint32_t accelTILT = max(1L, lroundf(
-                                         acceleration * STEP_PER_DEGREE * factorTILT));
+        // Beschleunigung in Steps/s²
+        float baseAcceleration = acceleration * STEP_PER_DEGREE;
 
         // ==========================================
-        // 7. Stepper konfigurieren
+        // 7. Geschwindigkeit anhand der Zeit berechnen
+        // ==========================================
+
+        if (time > 0)
+        {
+            float distance = (float)maxDistance;
+
+            // Berechnung der benötigten Spitzengeschwindigkeit
+            // für Beschleunigungs- und Bremsphase
+
+            float discriminant =
+                time * time -
+                (4.0f * distance / baseAcceleration);
+
+            // Prüfen, ob die gewünschte Zeit überhaupt
+            // mit der eingestellten Beschleunigung erreichbar ist
+
+            if (discriminant < 0)
+            {
+                Serial.println("GOTO: Gewuenschte Zeit zu kurz!");
+                return;
+            }
+
+            // Benötigte Spitzengeschwindigkeit berechnen
+            baseSpeedSteps =
+                (baseAcceleration / 2.0f) *
+                (time - sqrtf(discriminant));
+
+            // Prüfen, ob MAX_SPEED überschritten wird
+            if (baseSpeedSteps > maxSpeedSteps)
+            {
+                Serial.println("GOTO: Maximale Geschwindigkeit ueberschritten!");
+                return;
+            }
+        }
+
+        // ==========================================
+        // 8. Geschwindigkeit und Beschleunigung
+        //    auf beide Achsen verteilen
+        // ==========================================
+
+        uint32_t speedPAN = max(1L, lroundf(
+                                        baseSpeedSteps * factorPAN));
+
+        uint32_t speedTILT = max(1L, lroundf(
+                                         baseSpeedSteps * factorTILT));
+
+        uint32_t accelPAN = max(1L, lroundf(
+                                        baseAcceleration * factorPAN));
+
+        uint32_t accelTILT = max(1L, lroundf(
+                                         baseAcceleration * factorTILT));
+
+        // ==========================================
+        // 9. Stepper konfigurieren
         // ==========================================
 
         if (distancePAN > 0)
@@ -193,7 +231,7 @@ void MotionPlanner::gotoPosition(float azimuth, float altitude)
         }
 
         // ==========================================
-        // 8. Bewegung starten
+        // 10. Bewegung starten
         // ==========================================
 
         GotoActive = true;
@@ -212,58 +250,10 @@ void MotionPlanner::gotoPosition(float azimuth, float altitude)
     }
 }
 
-void MotionPlanner::startFollow(float rate, bool enabled)
-{
-    // TODO: Nachführung ein- oder ausschalten und Rate setzen.
-    if (Homed && Nulled)
-    {
-        if (!enabled)
-        {
-            FolowingState = 0;
-        }
-        else
-        {
-            if (rate < MAX_SPEED)
-            {
-                FolowingRate = rate;
-            }
-
-            if (FolowingState == 0)
-            {
-                FolowingState = 3;
-            }
-        }
-    }
-    else
-    {
-        Serial.println("Teleskop nicht referenziert oder Nullpunkt nicht gesetzt!");
-    }
-}
-
 void MotionPlanner::startHome()
 {
     // TODO: Referenzfahrt starten.
     ::HomingState = 1; // Referenzfahrt starten
-}
-
-void MotionPlanner::setNull(float referenceAzimuth, float referenceAltitude)
-{
-    // TODO: aktuelle Teleskopausrichtung auf Referenzwerte setzen.
-    if (Homed)
-    {
-        nullPosPan = referenceAzimuth;
-        nullPosTilt = referenceAltitude;
-
-        panStepper->setCurrentPosition(lroundf(referenceAzimuth * STEP_PER_DEGREE));
-        tiltStepper->setCurrentPosition(lroundf(referenceAltitude * STEP_PER_DEGREE));
-
-        ::Nulled = true;
-        Serial.println("+Nullpunkt PAN " + String(nullPosPan) + " TILT " + String(nullPosTilt));
-    }
-    else
-    {
-        Serial.println("Teleskop nicht referenziert!");
-    }
 }
 
 void MotionPlanner::moveUp(float tempSpeed)
@@ -388,12 +378,10 @@ void MotionPlanner::emergencyStop()
     digitalWrite(TILT_EN, HIGH);
 
     ::Homed = false;
-    ::Nulled = false;
     ::HomingState = 0;
 
     ::GotoActive = false;
     ::MoveActive = false;
-    ::FollowActive = false;
 }
 
 void MotionPlanner::setSpeed(float speed)
@@ -417,16 +405,6 @@ bool MotionPlanner::isHomed() const
 {
     // TODO: tatsächlichen Referenzstatus zurückgeben.
     return ::Homed;
-}
-
-bool MotionPlanner::isNulled() const
-{
-    return ::Nulled;
-}
-
-bool MotionPlanner::isFollowing() const
-{
-    return false; // TODO: tatsächlichen Nachführstatus zurückgeben.
 }
 
 void MotionPlanner::getPosition(float &azimuth, float &altitude) const
@@ -504,12 +482,6 @@ void MotionPlanner::initializeSteppers()
     MotionPlanner::setSpeed(5);
     tiltStepper->setAcceleration(acceleration * STEP_PER_DEGREE);
     panStepper->setAcceleration(acceleration * STEP_PER_DEGREE);
-
-    timed.addAxis(0, panStepper);
-    timed.addAxis(1, tiltStepper);
-
-    // Aktuelle Positionen übernehmen
-    timed.syncFromSteppers();
 }
 
 // Gibt die aktuelle Position des Pan-Motors in Grad zurück.
@@ -789,51 +761,6 @@ void MotionPlanner::zyklusLogic()
     {
         letzteZykluszeit = jetzt;
         zyklusUpdate();
-    }
-}
-
-void MotionPlanner::folowingLogic()
-{
-    if (::FolowingState == 0)
-    {
-        return;
-    }
-
-    switch (FolowingState)
-    {
-        // ==========================================
-        // INITIALISIERUNG
-        // ==========================================
-
-    case 1:
-    {
-        // warten bis Move beendet
-        if (!panStepper->isRunning() && !tiltStepper->isRunning())
-        {
-            FolowingState = 2;
-            delay(50);
-        }
-        break;
-    }
-
-    case 2:
-    {
-        // überwachung
-        if (panStepper->isQueueEmpty() || tiltStepper->isQueueEmpty())
-        {
-            FolowingState = 3;
-        }
-
-        break;
-    }
-
-    case 3:
-    {
-        // queue Füllen
-
-        FolowingState = 2;
-        break;
-    }
     }
 }
 

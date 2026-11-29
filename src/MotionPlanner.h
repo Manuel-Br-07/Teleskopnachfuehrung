@@ -14,10 +14,8 @@ public:
     void begin();
     void update(); // Nicht blockierende Bewegungslogik regelmäßig aufrufen.
 
-    void gotoPosition(float azimuth, float altitude);
-    void startFollow(float rate, bool enabled);
+    void gotoPosition(float azimuth, float altitude, float speed);
     void startHome();
-    void setNull(float referenceAzimuth, float referenceAltitude);
 
     void moveUp(float speed);
     void moveDown(float speed);
@@ -30,8 +28,6 @@ public:
 
     bool isBusy() const;
     bool isHomed()const;
-    bool isNulled()const;
-    bool isFollowing() const;
     void getPosition(float &azimuth, float &altitude) const;
 
     void initializeDrivers(); // Initialisierung der Motoren und Sensoren.
@@ -44,6 +40,5 @@ public:
     void gotoMoveLogic();
     void zyklusLogic();
     void zyklusUpdate();
-    void folowingLogic();
     void kontrollLogik();
 };
