@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include <FastAccelStepper.h>
 #include <TMCStepper.h>
+#include <queue>
 
 // PAN-Motor: STEP / DIR / ENABLE:
 constexpr int PAN_STEP = 14;
@@ -46,16 +47,21 @@ constexpr float MAX_POSITION_PAN = 659.23 + MIN_POSITION_PAN;              // Ma
 constexpr float MAX_POSITION_TILT = 228.97;                                // Maximaler Tilt-Winkel in Grad
 constexpr float MIN_POSITION_TILT = -(280.16 - MAX_POSITION_TILT);         // Minimaler Tilt-Winkel in Grad
 
-bool Homed = false;      // Flag, das angibt, ob das Teleskop bereits referenziert wurde (Homing durchgeführt).
-int HomingState = 0;     // Zustand der Referenzfahrt: 0 = Homing abgeschlossen; 1 = Initialisierung; 2 = PAN-Endstop freifahren, warten; 3 = TILT-Endstop freifahren, warten; 10–14 = PAN-Referenzfahrt; 20–24 = TILT-Referenzfahrt; 30 = Referenzfahrt abgeschlossen, Position auf Null setzen.
-bool GotoActive = false; // Flag, das angibt, ob eine gotoPosition()-Bewegung aktiv ist.
-bool MoveActive = false; // Flag, das angibt, ob eine manuelle Bewegung aktiv ist.
+bool Homed = false;       // Flag, das angibt, ob das Teleskop bereits referenziert wurde (Homing durchgeführt).
+int HomingState = 0;      // Zustand der Referenzfahrt: 0 = Homing abgeschlossen; 1 = Initialisierung; 2 = PAN-Endstop freifahren, warten; 3 = TILT-Endstop freifahren, warten; 10–14 = PAN-Referenzfahrt; 20–24 = TILT-Referenzfahrt; 30 = Referenzfahrt abgeschlossen, Position auf Null setzen.
+bool GotoActive = false;  // Flag, das angibt, ob eine gotoPosition()-Bewegung aktiv ist.
+bool MoveActive = false;  // Flag, das angibt, ob eine manuelle Bewegung aktiv ist.
+bool FolowActive = false; // Flag, das angibt, dass die gesteuerte Bewegung aktiv ist.
 
 float speed = 5;         // Geschwindigkeit in Grad pro Sekunde
 float acceleration = 10; // Beschleunigung in Grad pro Sekunde^2
 
-float Zykluszeit = 500;             // Zykluszeit in Millisekunden für die Bewegungsplanung
-unsigned long letzteZykluszeit = 0; // Zeitstempel der letzten Zyklusausführung
+float Zykluszeit = 500;               // Zykluszeit in Millisekunden für die Bewegungsplanung
+unsigned long letzteZykluszeit = 0;   // Zeitstempel der letzten Zyklusausführung
+unsigned long letzteAktuelleZeit = 0; // Zeitstempel der letzten aktuellen Zeit
+float aktuelleZeit = 0;               // Aktuelle Zeit für Nachführung
+
+std::queue<MotionPoint> motionQueue;
 
 // Initialisierung der Motoren, Sensoren und internen Zustände.
 void MotionPlanner::begin()
@@ -243,6 +249,35 @@ void MotionPlanner::gotoPosition(float azimuth, float altitude, float time)
             tiltStepper->moveTo(targetTILT);
 
         return;
+    }
+    else
+    {
+        Serial.println("Teleskop nicht referenziert!");
+    }
+}
+
+void MotionPlanner::move(float startTime, float endTime, float azimuth, float altitude)
+{
+    if (Homed)
+    {
+        if (startTime > endTime || azimuth < 0 || altitude < 0 || azimuth > MAX_POSITION_TILT || altitude > MAX_POSITION_PAN)
+        {
+            Serial.println("Ungültiger Bewegungsbefehl!");
+            return;
+        }
+        MotionPoint point;
+
+        point.startTime = startTime;
+        point.endTime = endTime;
+        point.pan = azimuth;
+        point.tilt = altitude;
+
+        motionQueue.push(point);
+        if (startTime == 0)
+        {
+            letzteAktuelleZeit = aktuelleZeit;
+            aktuelleZeit = 0;
+        }
     }
     else
     {
@@ -755,6 +790,7 @@ void MotionPlanner::gotoMoveLogic()
 void MotionPlanner::zyklusLogic()
 {
     unsigned long jetzt = millis();
+    aktuelleZeit = millis() / 1000 - letzteAktuelleZeit;
 
     // Die Subtraktion bleibt auch beim Ueberlauf von millis() korrekt.
     if (jetzt - letzteZykluszeit >= Zykluszeit)
@@ -773,3 +809,11 @@ void MotionPlanner::kontrollLogik()
         Serial.println("Position außerhalb des Bewegungsbereichs!");
     }
 }
+
+struct MotionPoint
+{
+    float startTime;
+    float endTime;
+    float pan;
+    float tilt;
+};

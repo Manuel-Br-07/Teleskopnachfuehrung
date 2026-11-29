@@ -143,6 +143,43 @@ namespace
             return;
         }
 
+        // Move <Startzeit> <Endzeit> <azimuth> <altitude>
+        if (equalsIgnoreCase(command, "Move"))
+        {
+            char *startText = nextToken(cursor);
+            char *endText = nextToken(cursor);
+            char *azText = nextToken(cursor);
+            char *altText = nextToken(cursor);
+
+            float startTime, endTime, azimuth, altitude;
+
+            if (startText == nullptr || endText == nullptr ||
+                azText == nullptr || altText == nullptr ||
+                !parseNumber(startText, startTime) ||
+                !parseNumber(endText, endTime) ||
+                !parseNumber(azText, azimuth) ||
+                !parseNumber(altText, altitude) ||
+                nextToken(cursor) != nullptr)
+            {
+                printBadCommand();
+                return;
+            }
+
+            Serial.print("TEST Move ");
+            Serial.print(startTime);
+            Serial.print(' ');
+            Serial.print(endTime);
+            Serial.print(' ');
+            Serial.print(azimuth);
+            Serial.print(' ');
+            Serial.println(altitude);
+
+            motionPlanner.move(startTime, endTime, azimuth, altitude);
+
+            Serial.println("+OK");
+            return;
+        }
+
         // Home hat eine asynchrone Abschlussmeldung +HOMED.
         if (equalsIgnoreCase(command, "Home"))
         {
@@ -157,7 +194,6 @@ namespace
             return;
         }
 
-        
         // Manuelle Einzelachsen-Befehle: <Befehl> <Geschwindigkeit>
         const char *manualName = nullptr;
         if (equalsIgnoreCase(command, "Auf"))

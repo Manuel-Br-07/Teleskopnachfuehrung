@@ -9,12 +9,14 @@
  * k?nnen sp?ter erg?nzt werden. Alle Winkel sind in Grad angegeben;
  * die Einheit der Geschwindigkeiten legt die Implementierung fest.
  */
-class MotionPlanner {
+class MotionPlanner
+{
 public:
     void begin();
     void update(); // Nicht blockierende Bewegungslogik regelmäßig aufrufen.
 
     void gotoPosition(float azimuth, float altitude, float speed);
+    void move(float startTime, float endTime, float azimuth, float altitude);
     void startHome();
 
     void moveUp(float speed);
@@ -27,14 +29,14 @@ public:
     void setSpeed(float speed);
 
     bool isBusy() const;
-    bool isHomed()const;
+    bool isHomed() const;
     void getPosition(float &azimuth, float &altitude) const;
 
-    void initializeDrivers(); // Initialisierung der Motoren und Sensoren.
+    void initializeDrivers();  // Initialisierung der Motoren und Sensoren.
     void initializeSteppers(); // Initialisierung der Schrittmotoren und der Bewegungssteuerung.
 
-    float getCurrentPosPan() ;
-    float getCurrentPosTilt() ;
+    float getCurrentPosPan();
+    float getCurrentPosTilt();
 
     void homingLogic();
     void gotoMoveLogic();
