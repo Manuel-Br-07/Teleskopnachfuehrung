@@ -529,7 +529,7 @@ void MotionPlanner::homingLogic()
 {
     float freifahrwinkel = 10; // in Grad
     float langsam = 2;         // in Grad/s
-    float schnell_pan = 5;     // in Grad/s
+    float schnell_pan = 7;     // in Grad/s
     float schnell_tilt = 10;   // in Grad/s
 
     if (::HomingState == 0)
