@@ -40,6 +40,7 @@ public:
 
     void homingLogic();
     void gotoMoveLogic();
+    void FolowLogic();
     void zyklusLogic();
     void zyklusUpdate();
     void kontrollLogik();

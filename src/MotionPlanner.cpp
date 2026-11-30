@@ -49,6 +49,7 @@ constexpr float MIN_POSITION_TILT = -(280.16 - MAX_POSITION_TILT);         // Mi
 
 bool Homed = false;       // Flag, das angibt, ob das Teleskop bereits referenziert wurde (Homing durchgeführt).
 int HomingState = 0;      // Zustand der Referenzfahrt: 0 = Homing abgeschlossen; 1 = Initialisierung; 2 = PAN-Endstop freifahren, warten; 3 = TILT-Endstop freifahren, warten; 10–14 = PAN-Referenzfahrt; 20–24 = TILT-Referenzfahrt; 30 = Referenzfahrt abgeschlossen, Position auf Null setzen.
+int FolowState = 0;       // Zustand der Automatischen bewegung: 0 = Standby; 1 = Lese Befehl; 2 = Warten bis Befehl ausgeführt
 bool GotoActive = false;  // Flag, das angibt, ob eine gotoPosition()-Bewegung aktiv ist.
 bool MoveActive = false;  // Flag, das angibt, ob eine manuelle Bewegung aktiv ist.
 bool FolowActive = false; // Flag, das angibt, dass die gesteuerte Bewegung aktiv ist.
@@ -60,6 +61,14 @@ float Zykluszeit = 500;               // Zykluszeit in Millisekunden für die Be
 unsigned long letzteZykluszeit = 0;   // Zeitstempel der letzten Zyklusausführung
 unsigned long letzteAktuelleZeit = 0; // Zeitstempel der letzten aktuellen Zeit
 float aktuelleZeit = 0;               // Aktuelle Zeit für Nachführung
+
+struct MotionPoint // Strukturiert die inputs für die Queue
+{
+    float startTime;
+    float endTime;
+    float pan;
+    float tilt;
+};
 
 std::queue<MotionPoint> motionQueue;
 
@@ -76,6 +85,7 @@ void MotionPlanner::update()
     // TODO: Bewegungszustand fortschreiben und Motoren aktualisieren.
     homingLogic();   // Referenzfahrt-Logik aufrufen
     gotoMoveLogic(); // GOTO-Logik aufrufen (kontrolliert die Bewegung und resettet die Flags, wenn die Bewegung abgeschlossen ist)
+    FolowLogic();    //
     zyklusLogic();   // Fuehrt die Zyklusarbeit im festgelegten Intervall aus.
     // kontrollLogic(); // kontrolliert, ob die Bewegungen in dem definiertern Bereich erfolgen
 }
@@ -273,11 +283,6 @@ void MotionPlanner::move(float startTime, float endTime, float azimuth, float al
         point.tilt = altitude;
 
         motionQueue.push(point);
-        if (startTime == 0)
-        {
-            letzteAktuelleZeit = aktuelleZeit;
-            aktuelleZeit = 0;
-        }
     }
     else
     {
@@ -401,6 +406,11 @@ void MotionPlanner::stopMotion()
 
     ::GotoActive = false;
     ::MoveActive = false;
+
+    while (!motionQueue.empty())
+    {
+        motionQueue.pop();
+    }
 }
 
 void MotionPlanner::emergencyStop()
@@ -417,6 +427,11 @@ void MotionPlanner::emergencyStop()
 
     ::GotoActive = false;
     ::MoveActive = false;
+
+    while (!motionQueue.empty())
+    {
+        motionQueue.pop();
+    }
 }
 
 void MotionPlanner::setSpeed(float speed)
@@ -786,6 +801,135 @@ void MotionPlanner::gotoMoveLogic()
     }
 }
 
+void MotionPlanner::FolowLogic()
+{
+    if (!::Homed)
+    {
+        return;
+        Serial.println("Teleskop nicht referenziert!");
+    }
+    // Zustand der automatischen Nachführung:
+    // 0 = Standby
+    // 1 = Befehl lesen und starten
+    // 2 = Warten, bis Bewegung abgeschlossen ist
+
+    switch (::FolowState)
+    {
+        // ==========================================
+        // Zustand 0: Standby
+        // ==========================================
+
+    case 0:
+
+        if (!motionQueue.empty())
+        {
+
+            FolowActive = true;
+            ::FolowState = 1;
+        }
+
+        break;
+
+        // ==========================================
+        // Zustand 1: Befehl lesen und starten
+        // ==========================================
+
+    case 1:
+    {
+        // Prüfen, ob noch ein Bewegungsbefehl vorhanden ist
+        if (motionQueue.empty())
+        {
+            FolowActive = false;
+            ::FolowState = 0;
+            break;
+        }
+        
+
+        // Warten, wenn eine andere Bewegung aktiv ist
+        if (panStepper->isRunning() ||
+            tiltStepper->isRunning() ||
+            GotoActive || MoveActive)
+        {
+            break;
+        }
+
+        // Aktuellen Bewegungsbefehl auslesen
+        MotionPoint current = motionQueue.front();
+
+        if (current.startTime == 0) // Wenn ein neuer Bewegungszyklus gestartet wurde
+        {
+            letzteAktuelleZeit = aktuelleZeit;
+            aktuelleZeit = 0;
+        }
+
+        // Warten, bis die Startzeit erreicht wurde
+        if (current.startTime > aktuelleZeit)
+        {
+            break;
+        }
+
+        // Prüfen, ob die Endzeit bereits erreicht wurde
+        if (current.endTime <= aktuelleZeit)
+        {
+            Serial.println("Folow: Bewegungszeit überschritten!");
+
+            motionQueue.pop();
+            ::FolowState = 0;
+            break;
+        }
+
+        // Verbleibende Bewegungszeit bestimmen
+        double bewegungszeit = current.endTime - aktuelleZeit;
+
+        // Bewegung starten
+        MotionPlanner::gotoPosition(
+            current.pan,
+            current.tilt,
+            bewegungszeit);
+
+        // Prüfen, ob gotoPosition die Bewegung angenommen hat
+        if (!GotoActive)
+        {
+            Serial.println("FOLLOW: Bewegung konnte nicht gestartet werden!");
+        }
+
+        // In jedem Fall mit Zustand 2 fortfahren.
+        // Bei einem Fehler wird der Befehl dort übersprungen.
+        ::FolowState = 2;
+
+        break;
+    }
+
+        // ==========================================
+        // Zustand 2: Auf Abschluss warten
+        // ==========================================
+
+    case 2:
+
+        if (!panStepper->isRunning() &&
+            !tiltStepper->isRunning() &&
+            !GotoActive)
+        {
+            // Abgeschlossenen Bewegungsbefehl entfernen
+            if (!motionQueue.empty())
+            {
+                motionQueue.pop();
+            }
+
+            // Prüfen, ob weitere Bewegungen vorhanden sind
+            if (motionQueue.empty())
+            {
+                FolowActive = false;
+            }
+
+            // Nächsten Bewegungsbefehl vorbereiten
+            ::FolowState = 0;
+        }
+
+        break;
+    }
+}
+
 // Prueft bei jedem update(), ob die Zykluszeit abgelaufen ist.
 void MotionPlanner::zyklusLogic()
 {
@@ -809,11 +953,3 @@ void MotionPlanner::kontrollLogik()
         Serial.println("Position außerhalb des Bewegungsbereichs!");
     }
 }
-
-struct MotionPoint
-{
-    float startTime;
-    float endTime;
-    float pan;
-    float tilt;
-};
