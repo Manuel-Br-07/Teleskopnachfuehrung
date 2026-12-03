@@ -259,6 +259,7 @@ namespace
                 return;
             }
             Serial.println("TEST Status");
+            motionPlanner.sendStatus();
             return;
         }
 
@@ -271,7 +272,7 @@ namespace
                 return;
             }
             Serial.println("TEST Params");
-            motionPlanner.printParams();
+            motionPlanner.sendParams();
             Serial.println("+OK");
             return;
         }

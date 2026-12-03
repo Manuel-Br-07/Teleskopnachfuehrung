@@ -464,7 +464,16 @@ void MotionPlanner::getPosition(float &azimuth, float &altitude) const
     altitude = tiltStepper->getCurrentPosition() / STEP_PER_DEGREE;
 }
 
-void MotionPlanner::printParams() const
+void MotionPlanner::sendStatus() const
+{
+    Serial.println("Aktueller Status:");
+    Serial.println("Homed: " + String(::Homed));
+    Serial.println("GotoActive: " + String(::GotoActive));
+    Serial.println("MoveActive: " + String(::MoveActive));
+    Serial.println("FolowActive: " + String(::FolowActive));
+}
+
+void MotionPlanner::sendParams() const
 {
     Serial.println("Aktuelle Parameter:");
     Serial.println("MAX_SPEED: " + String(MAX_SPEED) + " Grad/s");
@@ -475,10 +484,6 @@ void MotionPlanner::printParams() const
     Serial.println("MinPosTilt: " + String(MIN_POSITION_TILT) + " Grad");
     Serial.println("MaxPosTilt: " + String(MAX_POSITION_TILT) + " Grad");
     Serial.println("StepPerDegree: " + String(STEP_PER_DEGREE) + " Schritte/Grad");
-    Serial.println("Homed: " + String(::Homed));
-    Serial.println("GotoActive: " + String(::GotoActive));
-    Serial.println("MoveActive: " + String(::MoveActive));
-    Serial.println("FolowActive: " + String(::FolowActive));
 }
 
 // Konfiguriert die gemeinsamen UART-Einstellungen und beide TMC2209-Treiber.

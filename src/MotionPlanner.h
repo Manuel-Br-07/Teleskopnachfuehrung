@@ -27,8 +27,8 @@ public:
     bool isBusy() const;
     bool isHomed() const;
     void getPosition(float &azimuth, float &altitude) const;
-    // - Parameter und Status ausgeben
-    void printParams() const;
+    void sendStatus() const; // - Status ausgeben
+    void sendParams() const; // - Parameter ausgeben
 
     // - Nur aus begin() aufrufen
     void initializeDrivers();  // - Treiber und Endschalter
