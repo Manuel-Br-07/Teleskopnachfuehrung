@@ -4,23 +4,9 @@
 #include <math.h>
 #include "MotionPlanner.h"
 
-/*
- * Nicht blockierender Serial-Interpreter für das Teleskop-Protokoll.
- *
- * Format: genau ein Befehl pro Zeile, abgeschlossen mit LF oder CR/LF.
- * Beispiel: Goto 180.0 45.5\n
- * loop() liest nur gerade verfügbare Bytes. Es gibt keine Warte-Schleifen,
- * delay()-Aufrufe oder String-Leseoperationen mit Timeout.
- *
- * Antwortverhalten:
- * - Bewegungs-/Einstellbefehle: +OK nach erfolgreicher Prüfung.
- * - Goto/Home/Null: spätere Fertigmeldung muss von der Bewegungslogik mit
- *   Serial.println("+DONE"), Serial.println("+HOMED") bzw. "+NULLED"
- *   gesendet werden.
- * - Pos und Status liefern momentan Beispielwerte, die später durch echte
- *   Zustandswerte ersetzt werden sollen.
- * - Jede gültige Anfrage wird zusätzlich als Testausgabe ausgegeben.
- */
+// - Protokoll: ein Befehl pro LF- oder CR/LF-Zeile
+// - Beispiel: Goto 180.0 45.5
+// - Antworten: +OK, +DONE, +HOMED, +POS oder -ERR
 
 namespace
 {
@@ -71,22 +57,22 @@ namespace
         return end != text && *end == '\0' && isfinite(value);
     }
 
-    bool parseBoolean(const char *text, bool &value)
-    {
-        if (text == nullptr)
-            return false;
-        if (equalsIgnoreCase(text, "true") || equalsIgnoreCase(text, "1"))
-        {
-            value = true;
-            return true;
-        }
-        if (equalsIgnoreCase(text, "false") || equalsIgnoreCase(text, "0"))
-        {
-            value = false;
-            return true;
-        }
-        return false;
-    }
+    // bool parseBoolean(const char *text, bool &value)
+    // {
+    //     if (text == nullptr)
+    //         return false;
+    //     if (equalsIgnoreCase(text, "true") || equalsIgnoreCase(text, "1"))
+    //     {
+    //         value = true;
+    //         return true;
+    //     }
+    //     if (equalsIgnoreCase(text, "false") || equalsIgnoreCase(text, "0"))
+    //     {
+    //         value = false;
+    //         return true;
+    //     }
+    //     return false;
+    // }
 
     // Lehnt fehlende oder überzählige Argumente ab.
     bool hasExactArguments(char *&cursor, size_t expected)
@@ -106,12 +92,13 @@ namespace
 
     void processLine(char *line)
     {
+        // - Trenner werden durch '\0' ersetzt
         char *cursor = line;
         char *command = nextToken(cursor);
         if (command == nullptr)
             return; // leere Zeilen ignorieren
 
-        // Goto <Azimut> <Altitude> [Time]
+        // Goto <Azimut> <Höhe> [Fahrzeit in Sekunden]
         if (equalsIgnoreCase(command, "Goto"))
         {
             char *azText = nextToken(cursor);
@@ -143,7 +130,7 @@ namespace
             return;
         }
 
-        // Move <Startzeit> <Endzeit> <azimuth> <altitude>
+        // - Zeiten in Sekunden ab Queue-Start
         if (equalsIgnoreCase(command, "Move"))
         {
             char *startText = nextToken(cursor);
@@ -180,7 +167,7 @@ namespace
             return;
         }
 
-        // Home hat eine asynchrone Abschlussmeldung +HOMED.
+        // - Abschlussmeldung: +HOMED
         if (equalsIgnoreCase(command, "Home"))
         {
             if (!hasExactArguments(cursor, 0))
@@ -272,7 +259,20 @@ namespace
                 return;
             }
             Serial.println("TEST Status");
-            Serial.println(motionPlanner.isBusy() ? "+STATUS BUSY" : "+STATUS IDLE");
+            return;
+        }
+
+        // - Grenzen und Bewegungsparameter
+        if (equalsIgnoreCase(command, "Params"))
+        {
+            if (!hasExactArguments(cursor, 0))
+            {
+                printBadCommand();
+                return;
+            }
+            Serial.println("TEST Params");
+            motionPlanner.printParams();
+            Serial.println("+OK");
             return;
         }
 
@@ -298,8 +298,7 @@ namespace
 
     void receiveSerial()
     {
-        // Pro loop()-Durchlauf höchstens 64 Zeichen verarbeiten, damit andere
-        // Aufgaben regelmäßig CPU-Zeit erhalten, auch bei dauerhaftem Datenstrom.
+        // - Maximal 64 Zeichen pro Durchlauf
         uint8_t processed = 0;
         while (Serial.available() > 0 && processed < 64)
         {
@@ -341,6 +340,7 @@ namespace
 
 void setup()
 {
+    // - Serielle Schnittstelle
     Serial.begin(115200);
     motionPlanner.begin();
 }

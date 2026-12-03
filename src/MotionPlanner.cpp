@@ -85,7 +85,7 @@ void MotionPlanner::update()
     // TODO: Bewegungszustand fortschreiben und Motoren aktualisieren.
     homingLogic();   // Referenzfahrt-Logik aufrufen
     gotoMoveLogic(); // GOTO-Logik aufrufen (kontrolliert die Bewegung und resettet die Flags, wenn die Bewegung abgeschlossen ist)
-    FolowLogic();    //
+    followLogic();   // Fuehrt die Follow-Logik aus.
     zyklusLogic();   // Fuehrt die Zyklusarbeit im festgelegten Intervall aus.
     // kontrollLogic(); // kontrolliert, ob die Bewegungen in dem definiertern Bereich erfolgen
 }
@@ -464,6 +464,23 @@ void MotionPlanner::getPosition(float &azimuth, float &altitude) const
     altitude = tiltStepper->getCurrentPosition() / STEP_PER_DEGREE;
 }
 
+void MotionPlanner::printParams() const
+{
+    Serial.println("Aktuelle Parameter:");
+    Serial.println("MAX_SPEED: " + String(MAX_SPEED) + " Grad/s");
+    Serial.println("Speed: " + String(speed) + " Grad/s");
+    Serial.println("Acceleration: " + String(acceleration) + " Grad/s²");
+    Serial.println("MinPosPan: " + String(MIN_POSITION_PAN) + " Grad");
+    Serial.println("MaxPosPan: " + String(MAX_POSITION_PAN) + " Grad");
+    Serial.println("MinPosTilt: " + String(MIN_POSITION_TILT) + " Grad");
+    Serial.println("MaxPosTilt: " + String(MAX_POSITION_TILT) + " Grad");
+    Serial.println("StepPerDegree: " + String(STEP_PER_DEGREE) + " Schritte/Grad");
+    Serial.println("Homed: " + String(::Homed));
+    Serial.println("GotoActive: " + String(::GotoActive));
+    Serial.println("MoveActive: " + String(::MoveActive));
+    Serial.println("FolowActive: " + String(::FolowActive));
+}
+
 // Konfiguriert die gemeinsamen UART-Einstellungen und beide TMC2209-Treiber.
 void MotionPlanner::initializeDrivers()
 {
@@ -801,7 +818,7 @@ void MotionPlanner::gotoMoveLogic()
     }
 }
 
-void MotionPlanner::FolowLogic()
+void MotionPlanner::followLogic()
 {
     if (!::Homed)
     {

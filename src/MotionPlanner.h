@@ -2,18 +2,14 @@
 
 #include <stdint.h>
 
-/**
- * Schnittstelle f?r die Bewegungsplanung des Teleskops.
- *
- * Die Implementierung der Methoden und die Anbindung an Motoren/Sensoren
- * k?nnen sp?ter erg?nzt werden. Alle Winkel sind in Grad angegeben;
- * die Einheit der Geschwindigkeiten legt die Implementierung fest.
- */
+// - Bewegungsplanung des Teleskops
+// - Winkel: Grad
 class MotionPlanner
 {
 public:
     void begin();
-    void update(); // Nicht blockierende Bewegungslogik regelmäßig aufrufen.
+    // - Pro loop()-Durchlauf aufrufen
+    void update();
 
     void gotoPosition(float azimuth, float altitude, float speed);
     void move(float startTime, float endTime, float azimuth, float altitude);
@@ -31,17 +27,20 @@ public:
     bool isBusy() const;
     bool isHomed() const;
     void getPosition(float &azimuth, float &altitude) const;
+    // - Parameter und Status ausgeben
+    void printParams() const;
 
-    void initializeDrivers();  // Initialisierung der Motoren und Sensoren.
-    void initializeSteppers(); // Initialisierung der Schrittmotoren und der Bewegungssteuerung.
+    // - Nur aus begin() aufrufen
+    void initializeDrivers();  // - Treiber und Endschalter
+    void initializeSteppers(); // - STEP/DIR verbinden
 
     float getCurrentPosPan();
     float getCurrentPosTilt();
 
-    void homingLogic();
-    void gotoMoveLogic();
-    void FolowLogic();
-    void zyklusLogic();
+    void homingLogic();   // - Referenzfahrt
+    void gotoMoveLogic(); // - Bewegungsende
+    void followLogic();   // - Zeitgesteuerte Warteschlange
+    void zyklusLogic();   // - Regelmäßige Aufgaben
     void zyklusUpdate();
-    void kontrollLogik();
+    void kontrollLogik(); // - Sicherheitsgrenzen
 };
