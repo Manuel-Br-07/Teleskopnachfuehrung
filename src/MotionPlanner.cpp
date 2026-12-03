@@ -92,7 +92,7 @@ void MotionPlanner::update()
 
 void MotionPlanner::zyklusUpdate()
 {
-    // Hier die zyklisch auszufuehrende Arbeit einfuegen.
+    // Für spätere zyklische Aufgaben reserviert.
     Serial.println("PAN: " + String(getCurrentPosPan()) + " TILT: " + String(getCurrentPosTilt()));
 }
 
@@ -199,18 +199,18 @@ void MotionPlanner::gotoPosition(float azimuth, float altitude, float time)
                 Serial.println("GOTO: Gewuenschte Zeit zu kurz!");
                 return;
             }
+                // Nicht erreichbar
+            // // Benötigte Spitzengeschwindigkeit berechnen
+            // baseSpeedSteps =
+            //     (baseAcceleration / 2.0f) *
+            //     (time - sqrtf(discriminant));
 
-            // Benötigte Spitzengeschwindigkeit berechnen
-            baseSpeedSteps =
-                (baseAcceleration / 2.0f) *
-                (time - sqrtf(discriminant));
-
-            // Prüfen, ob MAX_SPEED überschritten wird
-            if (baseSpeedSteps > maxSpeedSteps)
-            {
-                Serial.println("GOTO: Maximale Geschwindigkeit ueberschritten!");
-                return;
-            }
+            // // Prüfen, ob MAX_SPEED überschritten wird
+            // if (baseSpeedSteps > maxSpeedSteps)
+            // {
+            //     Serial.println("GOTO: Maximale Geschwindigkeit ueberschritten!");
+            //     return;
+            // }
         }
 
         // ==========================================
@@ -466,16 +466,16 @@ void MotionPlanner::getPosition(float &azimuth, float &altitude) const
 
 void MotionPlanner::sendStatus() const
 {
-    Serial.println("Aktueller Status:");
+    Serial.println("+STATUS");
     Serial.println("Homed: " + String(::Homed));
     Serial.println("GotoActive: " + String(::GotoActive));
     Serial.println("MoveActive: " + String(::MoveActive));
-    Serial.println("FolowActive: " + String(::FolowActive));
+    Serial.println("FollowActive: " + String(::FolowActive));
 }
 
 void MotionPlanner::sendParams() const
 {
-    Serial.println("Aktuelle Parameter:");
+    Serial.println("+PARAMS");
     Serial.println("MAX_SPEED: " + String(MAX_SPEED) + " Grad/s");
     Serial.println("Speed: " + String(speed) + " Grad/s");
     Serial.println("Acceleration: " + String(acceleration) + " Grad/s²");
@@ -785,8 +785,8 @@ void MotionPlanner::homingLogic()
 
             ::HomingState = 30;
 
-            break;
         }
+        break;
 
         // ==========================================
         // HOMING ABGESCHLOSSEN
@@ -802,7 +802,7 @@ void MotionPlanner::homingLogic()
             panStepper->setSpeedInHz(::speed * STEP_PER_DEGREE);
             tiltStepper->setSpeedInHz(::speed * STEP_PER_DEGREE);
 
-            Serial.println("Homing abgeschlossen!");
+            Serial.println("+HOMED");
         }
     }
 }
@@ -819,7 +819,7 @@ void MotionPlanner::gotoMoveLogic()
         GotoActive = false;
         MoveActive = false;
 
-        Serial.println("GOTO & MOVE beendet!");
+        Serial.println("+DONE");
     }
 }
 

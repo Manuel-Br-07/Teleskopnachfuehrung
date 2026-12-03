@@ -6,7 +6,7 @@
 
 // - Protokoll: ein Befehl pro LF- oder CR/LF-Zeile
 // - Beispiel: Goto 180.0 45.5
-// - Antworten: +OK, +DONE, +HOMED, +POS oder -ERR
+// - Antworten: +OK, +DONE, +HOMED, +POS, +STATUS, +PARAMS oder -ERR
 
 namespace
 {
@@ -117,13 +117,6 @@ namespace
                 return;
             }
 
-            Serial.print("TEST Goto ");
-            Serial.print(azimuth);
-            Serial.print(' ');
-            Serial.print(altitude);
-            Serial.print(' ');
-            Serial.println(time);
-
             motionPlanner.gotoPosition(azimuth, altitude, time);
 
             Serial.println("+OK");
@@ -152,15 +145,6 @@ namespace
                 return;
             }
 
-            Serial.print("TEST Move ");
-            Serial.print(startTime);
-            Serial.print(' ');
-            Serial.print(endTime);
-            Serial.print(' ');
-            Serial.print(azimuth);
-            Serial.print(' ');
-            Serial.println(altitude);
-
             motionPlanner.move(startTime, endTime, azimuth, altitude);
 
             Serial.println("+OK");
@@ -175,7 +159,6 @@ namespace
                 printBadCommand();
                 return;
             }
-            Serial.println("TEST Home");
             motionPlanner.startHome();
             Serial.println("+OK");
             return;
@@ -200,10 +183,6 @@ namespace
                 printBadCommand();
                 return;
             }
-            Serial.print("TEST ");
-            Serial.print(manualName);
-            Serial.print(' ');
-            Serial.println(speed);
             if (equalsIgnoreCase(manualName, "Auf"))
                 motionPlanner.moveUp(speed);
             else if (equalsIgnoreCase(manualName, "Ab"))
@@ -224,8 +203,6 @@ namespace
                 printBadCommand();
                 return;
             }
-            Serial.print("TEST ");
-            Serial.println(command);
             if (equalsIgnoreCase(command, "E-Stop"))
                 motionPlanner.emergencyStop();
             else
@@ -244,7 +221,6 @@ namespace
             }
             float azimuth, altitude;
             motionPlanner.getPosition(azimuth, altitude);
-            Serial.println("TEST Pos");
             Serial.print("+POS ");
             Serial.print(azimuth);
             Serial.print(' ');
@@ -258,7 +234,6 @@ namespace
                 printBadCommand();
                 return;
             }
-            Serial.println("TEST Status");
             motionPlanner.sendStatus();
             return;
         }
@@ -271,7 +246,6 @@ namespace
                 printBadCommand();
                 return;
             }
-            Serial.println("TEST Params");
             motionPlanner.sendParams();
             Serial.println("+OK");
             return;
@@ -287,8 +261,6 @@ namespace
                 printBadCommand();
                 return;
             }
-            Serial.print("TEST Speed ");
-            Serial.println(speed);
             motionPlanner.setSpeed(speed);
             Serial.println("+OK");
             return;
