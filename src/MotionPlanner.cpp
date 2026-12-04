@@ -199,7 +199,7 @@ void MotionPlanner::gotoPosition(float azimuth, float altitude, float time)
                 Serial.println("GOTO: Gewuenschte Zeit zu kurz!");
                 return;
             }
-                // Nicht erreichbar
+            // Nicht erreichbar
             // // Benötigte Spitzengeschwindigkeit berechnen
             // baseSpeedSteps =
             //     (baseAcceleration / 2.0f) *
@@ -512,7 +512,7 @@ void MotionPlanner::initializeDrivers()
 
     // Für beide Treiber identische TMC2209-Konfiguration.
     PAN_driver.begin();
-    PAN_driver.rms_current(MOTOR_CURRENT, 0.5);
+    PAN_driver.rms_current(MOTOR_CURRENT);
     PAN_driver.microsteps(256);
     PAN_driver.intpol(false);
     PAN_driver.en_spreadCycle(false);
@@ -521,7 +521,7 @@ void MotionPlanner::initializeDrivers()
     PAN_driver.blank_time(24);
 
     TILT_driver.begin();
-    TILT_driver.rms_current(MOTOR_CURRENT, 0.5);
+    TILT_driver.rms_current(MOTOR_CURRENT);
     TILT_driver.microsteps(256);
     TILT_driver.intpol(false);
     TILT_driver.en_spreadCycle(false);
@@ -784,7 +784,6 @@ void MotionPlanner::homingLogic()
             tiltStepper->moveTo(0);
 
             ::HomingState = 30;
-
         }
         break;
 
@@ -865,7 +864,6 @@ void MotionPlanner::followLogic()
             ::FolowState = 0;
             break;
         }
-        
 
         // Warten, wenn eine andere Bewegung aktiv ist
         if (panStepper->isRunning() ||
