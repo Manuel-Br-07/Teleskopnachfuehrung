@@ -1,0 +1,20 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "JavaFX: Anwendung starten (Maven Wrapper)",
+            "type": "shell",
+            "command": ".\\mvnw.cmd",
+            "args": [
+                "javafx:run"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "JAVA_HOME": "C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.11.10-hotspot"
+                }
+            },
+            "group": "build"
+        }
+    ]
+}
