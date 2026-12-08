@@ -1,0 +1,13 @@
+{
+    "folders": [
+        {
+            "name": "ESP32 (PlatformIO)",
+            "path": "ESP32"
+        },
+        {
+            "name": "JavaInterface (Maven / JavaFX)",
+            "path": "JavaInterface"
+        }
+    ],
+    "settings": {}
+}
