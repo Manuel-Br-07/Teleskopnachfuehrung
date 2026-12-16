@@ -14,9 +14,11 @@
 - `+OK` – Befehl wurde angenommen.
 - `+DONE` – Goto- oder manuelle Bewegung beendet.
 - `+HOMED` – Referenzfahrt beendet.
-- `+POS <Azimut> <Höhe>` – aktuelle Position in Grad.
+- `Pan: <Azimut> Tilt: <Höhe>` – aktuelle Position in Grad.
 - `+STATUS` – Statusblock folgt.
 - `+PARAMS` – Parameterblock folgt.
+
+`Pos` wird alle 500 ms wiederholend gesendet
 
 ## Befehle
 

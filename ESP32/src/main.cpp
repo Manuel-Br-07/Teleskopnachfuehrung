@@ -221,9 +221,9 @@ namespace
             }
             float azimuth, altitude;
             motionPlanner.getPosition(azimuth, altitude);
-            Serial.print("+POS ");
+            Serial.print("Pan: ");
             Serial.print(azimuth);
-            Serial.print(' ');
+            Serial.print(" Tilt: ");
             Serial.println(altitude);
             return;
         }
