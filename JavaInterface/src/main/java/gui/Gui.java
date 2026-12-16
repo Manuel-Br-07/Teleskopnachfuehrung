@@ -1,18 +1,20 @@
 package gui;
 
 import javafx.application.Platform;
-import javafx.scene.Group;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
+import java.io.IOException;
 import java.util.Objects;
 
 /**
  * Minimaler JavaFX-Teil der Anwendung.
  *
- * <p>Die Klasse erzeugt bewusst nur ein leeres Fenster. Sie ist der Ort, an
- * dem später Darstellung und Benutzerinteraktion ergänzt werden, während
- * {@link MainController} die Vermittlung zur Kommunikation übernimmt.</p>
+ * <p>Die Klasse lädt die Oberfläche aus der FXML-Datei und stellt sie in der
+ * von JavaFX bereitgestellten Stage dar. {@link MainController} übernimmt
+ * weiterhin die Vermittlung zur Kommunikation.</p>
  *
  * <p>Alle Methoden dieser Klasse werden auf dem JavaFX Application Thread
  * ausgeführt. Der {@code MainController} stellt dies für Benachrichtigungen
@@ -24,7 +26,7 @@ public final class Gui {
     private final Stage stage;
 
     /**
-     * Erstellt die noch leere Ansicht für das gegebene Hauptfenster.
+     * Erstellt die Ansicht für das gegebene Hauptfenster.
      *
      * @param stage das von {@code Application.start} erhaltene JavaFX-Fenster
      */
@@ -33,17 +35,24 @@ public final class Gui {
     }
 
     /**
-     * Zeigt das leere Grundfenster an.
+     * Lädt {@code MainGUI.fxml} und zeigt dessen Wurzelkomponente an.
      *
      * <p>Diese Methode wird beim Start durch {@code Main} auf dem JavaFX
-     * Application Thread aufgerufen. Die leere {@link Group} ist lediglich
-     * die technisch erforderliche Wurzel einer {@link Scene}; sie enthält
-     * absichtlich keine Steuerelemente oder Layouts.</p>
+     * Application Thread aufgerufen.</p>
      */
     public void show() {
         requireApplicationThread();
         stage.setTitle("Teleskopsteuerung");
-        stage.setScene(new Scene(new Group(), 800, 600));
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    Objects.requireNonNull(
+                            Gui.class.getResource("/fxml/MainGUI.fxml"),
+                            "FXML-Ressource /fxml/MainGUI.fxml wurde nicht gefunden"));
+            Parent root = loader.load();
+            stage.setScene(new Scene(root));
+        } catch (IOException exception) {
+            throw new IllegalStateException("FXML-Datei /fxml/MainGUI.fxml konnte nicht geladen werden", exception);
+        }
         stage.show();
     }
 
