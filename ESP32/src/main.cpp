@@ -222,9 +222,9 @@ namespace
             float azimuth, altitude;
             motionPlanner.getPosition(azimuth, altitude);
             Serial.print("Pan: ");
-            Serial.print(azimuth);
+            Serial.print(azimuth, 6);
             Serial.print(" Tilt: ");
-            Serial.println(altitude);
+            Serial.println(altitude, 6);
             return;
         }
         if (equalsIgnoreCase(command, "Status"))

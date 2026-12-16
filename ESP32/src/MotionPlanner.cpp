@@ -93,7 +93,7 @@ void MotionPlanner::update()
 void MotionPlanner::zyklusUpdate()
 {
     // Für spätere zyklische Aufgaben reserviert.
-    Serial.println("PAN: " + String(getCurrentPosPan()) + " TILT: " + String(getCurrentPosTilt()));
+    Serial.println("PAN: " + String(getCurrentPosPan(), 6) + " TILT: " + String(getCurrentPosTilt(), 6));
 }
 
 void MotionPlanner::gotoPosition(float azimuth, float altitude, float time)
@@ -200,17 +200,17 @@ void MotionPlanner::gotoPosition(float azimuth, float altitude, float time)
                 return;
             }
             // Nicht erreichbar
-            // // Benötigte Spitzengeschwindigkeit berechnen
-            // baseSpeedSteps =
-            //     (baseAcceleration / 2.0f) *
-            //     (time - sqrtf(discriminant));
+            // Benötigte Spitzengeschwindigkeit berechnen
+            baseSpeedSteps =
+                (baseAcceleration / 2.0f) *
+                (time - sqrtf(discriminant));
 
-            // // Prüfen, ob MAX_SPEED überschritten wird
-            // if (baseSpeedSteps > maxSpeedSteps)
-            // {
-            //     Serial.println("GOTO: Maximale Geschwindigkeit ueberschritten!");
-            //     return;
-            // }
+            // Prüfen, ob MAX_SPEED überschritten wird
+            if (baseSpeedSteps > maxSpeedSteps)
+            {
+                Serial.println("GOTO: Maximale Geschwindigkeit ueberschritten!");
+                return;
+            }
         }
 
         // ==========================================
