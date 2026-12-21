@@ -467,8 +467,13 @@ void MotionPlanner::getPosition(float &azimuth, float &altitude) const
 void MotionPlanner::sendStatus() const
 {
     Serial.println("+STATUS");
+    boolean gotoActive = ::GotoActive;
     Serial.println("Homed: " + String(::Homed));
-    Serial.println("GotoActive: " + String(::GotoActive));
+    if(::FolowActive)
+    {
+        gotoActive = false;
+    }
+    Serial.println("GotoActive: " + String(gotoActive));
     Serial.println("MoveActive: " + String(::MoveActive));
     Serial.println("FollowActive: " + String(::FolowActive));
 }
