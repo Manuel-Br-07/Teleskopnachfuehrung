@@ -64,16 +64,16 @@
                   <Label layoutX="13.0" layoutY="12.0" text="Verbindungszustände:" AnchorPane.bottomAnchor="12.0" AnchorPane.leftAnchor="10.0" AnchorPane.topAnchor="12.0" />
                   <Circle fx:id="statTeleskopVerbunden" fill="RED" layoutX="204.0" layoutY="23.0" radius="9.0" stroke="BLACK" strokeType="INSIDE" AnchorPane.bottomAnchor="13.0" AnchorPane.leftAnchor="195.0" AnchorPane.topAnchor="14.0" />
                   <ComboBox fx:id="comPortsTeleskop" layoutX="225.0" layoutY="10.0" prefHeight="25.0" prefWidth="109.0" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="225.0" AnchorPane.topAnchor="10.0" />
-                  <Button fx:id="TeleskopVerbinden" layoutX="345.0" layoutY="10.0" mnemonicParsing="false" text="Verbinden" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="345.0" AnchorPane.topAnchor="10.0" />
+                  <Button fx:id="TeleskopVerbinden" layoutX="345.0" layoutY="10.0" mnemonicParsing="false" text="Verbinden" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="380.0" AnchorPane.topAnchor="10.0" />
                   <Label layoutX="135.0" layoutY="13.0" text="Teleskop:" AnchorPane.bottomAnchor="12.0" AnchorPane.leftAnchor="135.0" AnchorPane.topAnchor="12.0" />
-                  <Label layoutX="455.0" layoutY="12.0" text="Stellarium:" AnchorPane.bottomAnchor="12.0" AnchorPane.leftAnchor="455.0" AnchorPane.topAnchor="12.0" />
-                  <Separator layoutX="435.0" orientation="VERTICAL" prefHeight="200.0" prefWidth="0.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="435.0" AnchorPane.topAnchor="0.0">
+                  <Label layoutX="455.0" layoutY="12.0" text="Stellarium:" AnchorPane.bottomAnchor="12.0" AnchorPane.leftAnchor="490.0" AnchorPane.topAnchor="12.0" />
+                  <Separator layoutX="435.0" orientation="VERTICAL" prefHeight="200.0" prefWidth="0.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="470.0" AnchorPane.topAnchor="0.0">
                      <tooltip>
                         <Tooltip autoHide="true" text="hgj" />
                      </tooltip>
                   </Separator>
-                  <Circle fx:id="statStellariumVerbunden" fill="RED" layoutX="529.0" layoutY="23.0" radius="9.0" stroke="BLACK" strokeType="INSIDE" AnchorPane.bottomAnchor="13.0" AnchorPane.leftAnchor="520.0" AnchorPane.topAnchor="14.0" />
-                  <Button fx:id="stellariumVerbinden" layoutX="550.0" layoutY="10.0" mnemonicParsing="false" text="Verbinden" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="550.0" AnchorPane.topAnchor="10.0" />
+                  <Circle fx:id="statStellariumVerbunden" fill="RED" layoutX="529.0" layoutY="23.0" radius="9.0" stroke="BLACK" strokeType="INSIDE" AnchorPane.bottomAnchor="13.0" AnchorPane.leftAnchor="555.0" AnchorPane.topAnchor="14.0" />
+                  <Button fx:id="stellariumVerbinden" layoutX="550.0" layoutY="10.0" mnemonicParsing="false" text="Verbinden" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="585.0" AnchorPane.topAnchor="10.0" />
                   <Separator layoutX="683.0" orientation="VERTICAL" prefHeight="200.0" prefWidth="0.0" AnchorPane.bottomAnchor="0.0" AnchorPane.topAnchor="0.0">
                      <tooltip>
                         <Tooltip autoHide="true" text="hgj" />
@@ -86,6 +86,7 @@
                         <Font name="System Bold" size="14.0" />
                      </font>
                   </Button>
+                  <Button fx:id="reloadCom" layoutX="631.0" layoutY="10.0" mnemonicParsing="false" prefWidth="25.0" text="↻" AnchorPane.leftAnchor="340.0" />
                </children>
             </AnchorPane>
             <SplitPane dividerPositions="0.7" layoutY="43.0" prefHeight="566.0" prefWidth="977.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="45.0">
@@ -232,7 +233,7 @@
                                     </Button>
                                  </children>
                               </AnchorPane>
-                              <Slider fx:id="geschwindigkeitAuswahl" layoutX="157.0" layoutY="30.0" majorTickUnit="5.0" max="10.0" minorTickCount="4" orientation="VERTICAL" prefHeight="123.0" prefWidth="35.0" showTickLabels="true" showTickMarks="true" value="5.0" AnchorPane.bottomAnchor="10.0" AnchorPane.rightAnchor="10.0" />
+                              <Slider fx:id="geschwindigkeitAuswahl" blockIncrement="0.1" layoutX="157.0" layoutY="30.0" majorTickUnit="5.0" max="10.0" minorTickCount="4" orientation="VERTICAL" prefHeight="123.0" prefWidth="35.0" showTickLabels="true" showTickMarks="true" snapToTicks="true" value="5.0" AnchorPane.bottomAnchor="10.0" AnchorPane.rightAnchor="10.0" />
                               <Label fx:id="geschwindigkeitRückgabe" alignment="CENTER" layoutX="150.0" layoutY="30.0" prefHeight="17.0" prefWidth="35.0" text="5" AnchorPane.bottomAnchor="135.0" AnchorPane.rightAnchor="10.0" />
                            </children>
                         </AnchorPane>
