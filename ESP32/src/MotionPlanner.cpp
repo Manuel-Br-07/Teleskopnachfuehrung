@@ -94,6 +94,7 @@ void MotionPlanner::zyklusUpdate()
 {
     // Für spätere zyklische Aufgaben reserviert.
     Serial.println("PAN: " + String(getCurrentPosPan(), 6) + " TILT: " + String(getCurrentPosTilt(), 6));
+    sendStatus();
 }
 
 void MotionPlanner::gotoPosition(float azimuth, float altitude, float time)
@@ -469,7 +470,7 @@ void MotionPlanner::sendStatus() const
     Serial.println("+STATUS");
     boolean gotoActive = ::GotoActive;
     Serial.println("Homed: " + String(::Homed));
-    if(::FolowActive)
+    if (::FolowActive)
     {
         gotoActive = false;
     }

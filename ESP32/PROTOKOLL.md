@@ -18,7 +18,7 @@
 - `+STATUS` – Statusblock folgt.
 - `+PARAMS` – Parameterblock folgt.
 
-`Pos` wird alle 500 ms wiederholend gesendet
+`Pos` und `Status`wird alle 500 ms wiederholend gesendet
 
 ## Befehle
 

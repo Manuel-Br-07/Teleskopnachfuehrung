@@ -1,45 +1,101 @@
 package gui;
 
-import javafx.application.Platform;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
-import javafx.stage.Stage;
-
 import java.io.IOException;
 import java.util.Objects;
 
+import javafx.application.Platform;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.layout.AnchorPane;
+import javafx.scene.shape.Circle;
+import javafx.stage.Stage;
+
 /**
- * Minimaler JavaFX-Teil der Anwendung.
+ * JavaFX-Ansicht der Anwendung.
  *
- * <p>Die Klasse lädt die Oberfläche aus der FXML-Datei und stellt sie in der
- * von JavaFX bereitgestellten Stage dar. {@link MainController} übernimmt
- * weiterhin die Vermittlung zur Kommunikation.</p>
- *
- * <p>Alle Methoden dieser Klasse werden auf dem JavaFX Application Thread
- * ausgeführt. Der {@code MainController} stellt dies für Benachrichtigungen
- * aus Hintergrundthreads sicher.</p>
+ * <p>Die Klasse lädt die Oberfläche aus der FXML-Datei und verwaltet ihre
+ * JavaFX-Steuerelemente. {@link MainController} ist der Vermittler zwischen
+ * Ansicht und Kommunikationskomponenten.</p>
  */
 public final class Gui {
 
-    /** Das von JavaFX bereitgestellte Hauptfenster der Anwendung. */
     private final Stage stage;
 
-    /**
-     * Erstellt die Ansicht für das gegebene Hauptfenster.
-     *
-     * @param stage das von {@code Application.start} erhaltene JavaFX-Fenster
-     */
+    /** Wird nach der Erzeugung von MainController gesetzt. */
+    private MainController mainController;
+
+    // -------------------------------------------------------------------------
+    // Verbindungsbereich
+    // -------------------------------------------------------------------------
+    @FXML private Circle statTeleskopVerbunden;
+    @FXML private ComboBox<String> comPortsTeleskop;
+    @FXML private Button TeleskopVerbinden;
+    @FXML private Circle statStellariumVerbunden;
+    @FXML private Button stellariumVerbinden;
+    @FXML private Circle statHomed;
+    @FXML private Button notStop;
+
+    // -------------------------------------------------------------------------
+    // Bereiche und Navigation
+    // -------------------------------------------------------------------------
+    @FXML private TabPane tabPane;
+    @FXML private TextArea feedbackPanel;
+    @FXML private AnchorPane status;
+
+    // -------------------------------------------------------------------------
+    // Statusanzeigen
+    // -------------------------------------------------------------------------
+    @FXML private Circle statIdle;
+    @FXML private Circle statFollow;
+    @FXML private Circle statHoming;
+    @FXML private Circle statBewegung;
+
+    // -------------------------------------------------------------------------
+    // Soll-/Ist-Positionen
+    // -------------------------------------------------------------------------
+    @FXML private AnchorPane positionen;
+    @FXML private Spinner<Double> sollPosAlt;
+    @FXML private Label istPosAlt;
+    @FXML private Spinner<Double> sollPosAz;
+    @FXML private Label istPosAz;
+
+    // -------------------------------------------------------------------------
+    // Steuerkreuz und Geschwindigkeit
+    // -------------------------------------------------------------------------
+    @FXML private AnchorPane steuerkreuz;
+    @FXML private Button auf;
+    @FXML private Button ab;
+    @FXML private Button stop;
+    @FXML private Button rechts;
+    @FXML private Button links;
+    @FXML private Slider geschwindigkeitAuswahl;
+    @FXML private Label geschwindigkeitRückgabe;
+
     public Gui(Stage stage) {
         this.stage = Objects.requireNonNull(stage, "stage darf nicht null sein");
     }
 
     /**
-     * Lädt {@code MainGUI.fxml} und zeigt dessen Wurzelkomponente an.
-     *
-     * <p>Diese Methode wird beim Start durch {@code Main} auf dem JavaFX
-     * Application Thread aufgerufen.</p>
+     * Verbindet die Ansicht mit dem zentralen Controller.
+     * Diese Methode wird einmal nach der Erstellung beider Objekte aufgerufen.
      */
+    public void setMainController(MainController mainController) {
+        this.mainController = Objects.requireNonNull(
+                mainController,
+                "mainController darf nicht null sein");
+    }
+
+    /** Lädt die FXML-Oberfläche und zeigt das Hauptfenster an. */
     public void show() {
         requireApplicationThread();
         stage.setTitle("Teleskopsteuerung");
@@ -48,44 +104,67 @@ public final class Gui {
                     Objects.requireNonNull(
                             Gui.class.getResource("/fxml/MainGUI.fxml"),
                             "FXML-Ressource /fxml/MainGUI.fxml wurde nicht gefunden"));
+            // Die @FXML-Felder gehören zu diesem bereits bestehenden Gui-Objekt.
+            loader.setController(this);
             Parent root = loader.load();
             stage.setScene(new Scene(root));
         } catch (IOException exception) {
             throw new IllegalStateException("FXML-Datei /fxml/MainGUI.fxml konnte nicht geladen werden", exception);
         }
+        initializeGui();
         stage.show();
     }
 
-    /**
-     * Macht einen Eingang von der seriellen Kommunikation am Fenstertitel
-     * sichtbar. Die Daten selbst werden nicht interpretiert oder dargestellt,
-     * weil dafür noch kein Protokoll und kein GUI festgelegt sind.
-     *
-     * @param data die vom SerialInterpreter unverändert gemeldeten Daten
-     */
+    /** Wird nach dem Laden der FXML-Datei aufgerufen und richtet die Elemente ein. */
+    private void initializeGui() {
+        requireApplicationThread();
+
+        // Positionsbereiche: sinnvolle Startwerte können später projektspezifisch angepasst werden.
+        initDoubleSpinner(sollPosAlt, -90.0, 90.0, 0.0);
+        initDoubleSpinner(sollPosAz, 0.0, 360.0, 0.0);
+
+        // Der Wert des Sliders wird sofort in das zugehörige Label geschrieben.
+        bindSliderToLabel(geschwindigkeitAuswahl, geschwindigkeitRückgabe, "%.0f");
+        geschwindigkeitRückgabe.setText(
+                String.format("%.0f", geschwindigkeitAuswahl.getValue()));
+    }
+
     void showSerialDataReceived(String data) {
         Objects.requireNonNull(data, "data darf nicht null sein");
         requireApplicationThread();
         stage.setTitle("Teleskopsteuerung – serielle Daten empfangen");
     }
 
-    /**
-     * Macht einen Eingang von Stellarium am Fenstertitel sichtbar. Die Daten
-     * bleiben unverändert, bis eine konkrete Stellarium-Anbindung und ein GUI
-     * festgelegt sind.
-     *
-     * @param information die von der StellariumAPI gemeldete Information
-     */
     void showStellariumInformationReceived(String information) {
         Objects.requireNonNull(information, "information darf nicht null sein");
         requireApplicationThread();
         stage.setTitle("Teleskopsteuerung – Stellarium-Daten empfangen");
     }
 
-    /** Stellt sicher, dass JavaFX-Elemente nicht aus einem Worker-Thread geändert werden. */
     private void requireApplicationThread() {
         if (!Platform.isFxApplicationThread()) {
             throw new IllegalStateException("GUI-Zugriff ist nur auf dem JavaFX Application Thread erlaubt");
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // Hilfsmethoden
+    // -------------------------------------------------------------------------
+    private void initIntegerSpinner(Spinner<Integer> spinner, int min, int max, int startwert) {
+        SpinnerValueFactory<Integer> factory =
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(min, max, startwert);
+        spinner.setValueFactory(factory);
+    }
+
+    private void initDoubleSpinner(Spinner<Double> spinner, double min, double max, double startwert) {
+        SpinnerValueFactory<Double> factory =
+                new SpinnerValueFactory.DoubleSpinnerValueFactory(min, max, startwert);
+        spinner.setValueFactory(factory);
+    }
+
+    @FXML
+    public void bindSliderToLabel(Slider slider, Label label, String format) {
+        slider.valueProperty().addListener((obs, oldVal, newVal) ->
+                label.setText(String.format(format, newVal.doubleValue())));
     }
 }

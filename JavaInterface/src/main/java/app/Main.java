@@ -46,6 +46,7 @@ public final class Main extends Application {
     public void start(Stage stage) {
         Gui gui = new Gui(stage);
         mainController = new MainController(gui);
+        gui.setMainController(mainController);
         serialInterpreter = new SerialInterpreter(mainController);
         stellariumAPI = new StellariumAPI(mainController);
         mainController.connectCommunicationComponents(serialInterpreter, stellariumAPI);
