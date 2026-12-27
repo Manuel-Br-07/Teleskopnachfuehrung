@@ -103,6 +103,8 @@ public final class Gui {
     private Spinner<Double> sollPosAz;
     @FXML
     private Label istPosAz;
+    @FXML
+    private Button setSollPos;
 
     // -------------------------------------------------------------------------
     // Steuerkreuz und Geschwindigkeit
@@ -233,7 +235,7 @@ public final class Gui {
     }
 
     /** Fügt eine Meldung am Ende des Feedback-Bereichs ein. */
-    private void appendFeedback(String text) {
+    public void appendFeedback(String text) {
         if (feedbackPanel != null) {
             feedbackPanel.appendText(text + System.lineSeparator());
         }

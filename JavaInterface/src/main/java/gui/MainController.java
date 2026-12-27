@@ -149,4 +149,14 @@ public final class MainController {
     /** Bündelt beide Referenzen, damit sie für Leser nur gemeinsam sichtbar werden. */
     private record CommunicationComponents(SerialInterpreter serialInterpreter, StellariumAPI stellariumAPI) {
     }
+
+ 
+
+
+
+
+
+
+
+
 }
