@@ -13,32 +13,25 @@ import javafx.stage.Stage;
  * <p>JavaFX ruft {@link #start(Stage)} auf dem JavaFX Application Thread auf.
  * Diese Klasse enthält keine Kommunikations- oder Steuerungslogik: Sie
  * erzeugt ausschließlich die Komponenten, verknüpft ihre Referenzen, startet
- * die zwei Worker-Threads und koordiniert deren Beendigung.</p>
+ * die Oberfläche und koordiniert deren Beendigung.</p>
  */
 public final class Main extends Application {
 
     /** Vermittelt zwischen GUI und Kommunikationskomponenten. */
     private MainController mainController;
 
-    /** Worker für die spätere ESP32-Kommunikation. */
+    /** Schnittstelle für die spätere ESP32-Kommunikation. */
     private SerialInterpreter serialInterpreter;
 
-    /** Worker für die spätere Stellarium-Kommunikation. */
+    /** Schnittstelle für die spätere Stellarium-Kommunikation. */
     private StellariumAPI stellariumAPI;
-
-    /** Der normale Java-Thread, auf dem der SerialInterpreter läuft. */
-    private Thread serialThread;
-
-    /** Der normale Java-Thread, auf dem die StellariumAPI läuft. */
-    private Thread stellariumThread;
 
     /** Verhindert einen doppelten Shutdown durch Fensterschließen und {@link #stop()}. */
     private boolean shutdownRequested;
 
     /**
-     * Initialisiert die Anwendung, verknüpft die Komponenten und startet ihre
-     * Hintergrundthreads. JavaFX führt diese Methode auf dem JavaFX Application
-     * Thread aus.
+     * Initialisiert die Anwendung und verknüpft die Komponenten. JavaFX führt
+     * diese Methode auf dem JavaFX Application Thread aus.
      *
      * @param stage das von JavaFX erzeugte Hauptfenster
      */
@@ -51,15 +44,8 @@ public final class Main extends Application {
         stellariumAPI = new StellariumAPI(mainController);
         mainController.connectCommunicationComponents(serialInterpreter, stellariumAPI);
 
-        serialThread = new Thread(serialInterpreter, "serial-interpreter");
-        stellariumThread = new Thread(stellariumAPI, "stellarium-api");
-        serialThread.setDaemon(true);
-        stellariumThread.setDaemon(true);
-
         stage.setOnCloseRequest(event -> shutdown());
         gui.show();
-        serialThread.start();
-        stellariumThread.start();
     }
 
     /**
@@ -76,11 +62,7 @@ public final class Main extends Application {
         launch(args);
     }
 
-    /**
-     * Fordert Controller und beide Worker zum Beenden auf. Die Worker
-     * unterbrechen ihr blockierendes Warten selbst; als Daemon-Threads können
-     * sie die JavaFX-Anwendung außerdem niemals offen halten.
-     */
+    /** Beendet die Anwendungskomponenten in einer kontrollierten Reihenfolge. */
     private synchronized void shutdown() {
         if (shutdownRequested) {
             return;
@@ -88,12 +70,6 @@ public final class Main extends Application {
         shutdownRequested = true;
         if (mainController != null) {
             mainController.shutdown();
-        }
-        if (serialInterpreter != null) {
-            serialInterpreter.shutdown();
-        }
-        if (stellariumAPI != null) {
-            stellariumAPI.shutdown();
         }
     }
 }

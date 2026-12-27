@@ -13,9 +13,8 @@ import javafx.application.Platform;
  *
  * <p>Spätere GUI-Aktionen erhalten über diese Klasse Zugriff auf
  * {@link SerialInterpreter} und {@link StellariumAPI}. Umgekehrt rufen die
- * beiden Worker-Threads die öffentlichen Benachrichtigungsmethoden dieser
- * Klasse auf. Diese leitet GUI-Änderungen mit {@link Platform#runLater(Runnable)}
- * auf den JavaFX Application Thread weiter.</p>
+ * Kommunikationskomponenten die öffentlichen Benachrichtigungsmethoden dieser
+ * Klasse auf.</p>
  */
 public final class MainController {
 
@@ -23,8 +22,7 @@ public final class MainController {
     private final Gui gui;
 
     /**
-     * Atomar veröffentlichte Referenzen auf beide Kommunikationskomponenten.
-     * Sie werden genau einmal vor dem Start der Worker-Threads gesetzt.
+     * Referenzen auf beide Kommunikationskomponenten.
      */
     private volatile CommunicationComponents communicationComponents;
 
@@ -42,8 +40,7 @@ public final class MainController {
 
     /**
      * Verbindet den Controller einmalig mit den bereits erzeugten
-     * Kommunikationskomponenten. {@code Main} ruft diese Methode während der
-     * Initialisierung und vor dem Start ihrer Threads auf.
+     * Kommunikationskomponenten.
      *
      * @param serialInterpreter Schnittstelle zur ESP32-Kommunikation
      * @param stellariumAPI Schnittstelle zur Stellarium-Kommunikation
@@ -61,9 +58,7 @@ public final class MainController {
 
     /**
      * Liefert die Komponente, an die eine spätere GUI Befehle für den ESP32
-     * direkt übergeben kann. Der Aufruf erfolgt typischerweise auf dem JavaFX
-     * Application Thread; die zurückgegebene Komponente ist selbst
-     * threadsicher für ihre öffentlichen Übergabemethoden.
+     * direkt übergeben kann.
      *
      * @return der verbundene SerialInterpreter
      */
@@ -84,9 +79,8 @@ public final class MainController {
     /**
      * Nimmt unveränderte Daten aus dem SerialInterpreter entgegen.
      *
-     * <p>Der Aufruf findet auf dessen Hintergrundthread statt. Die eigentliche
-     * GUI-Aktualisierung wird deshalb auf dem JavaFX Application Thread
-     * eingeplant.</p>
+     * <p>Die eigentliche GUI-Aktualisierung wird bei Bedarf auf dem JavaFX
+     * Application Thread eingeplant.</p>
      *
      * @param data die empfangenen seriellen Daten
      */
@@ -98,9 +92,8 @@ public final class MainController {
     /**
      * Nimmt Informationen aus der StellariumAPI entgegen.
      *
-     * <p>Der Aufruf findet auf deren Hintergrundthread statt. Die eigentliche
-     * GUI-Aktualisierung wird deshalb auf dem JavaFX Application Thread
-     * eingeplant.</p>
+     * <p>Die eigentliche GUI-Aktualisierung wird bei Bedarf auf dem JavaFX
+     * Application Thread eingeplant.</p>
      *
      * @param information die von Stellarium gelieferte Information
      */
@@ -111,7 +104,7 @@ public final class MainController {
 
     /**
      * Schließt die GUI-Seite des Controllers. {@code Main} ruft dies beim
-     * Anwendungsende auf, bevor die Worker-Komponenten beendet werden.
+     * Anwendungsende auf.
      */
     public void shutdown() {
         acceptsGuiUpdates.set(false);
