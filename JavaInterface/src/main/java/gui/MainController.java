@@ -1,33 +1,48 @@
 package gui;
 
-import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
+import com.fazecast.jSerialComm.SerialPort;
 
 import communication.serial.SerialInterpreter;
 import communication.stellarium.StellariumAPI;
-import javafx.application.Platform;
 
 /**
  * Vermittelt zwischen der JavaFX-Ansicht und den beiden
  * Kommunikationskomponenten.
  *
- * <p>Spätere GUI-Aktionen erhalten über diese Klasse Zugriff auf
+ * <p>
+ * Spätere GUI-Aktionen erhalten über diese Klasse Zugriff auf
  * {@link SerialInterpreter} und {@link StellariumAPI}. Umgekehrt rufen die
  * Kommunikationskomponenten die öffentlichen Benachrichtigungsmethoden dieser
  * Klasse auf.</p>
  */
-public final class MainController {
+public class MainController {
 
-    /** Die Ansicht, die ausschließlich auf dem JavaFX Application Thread geändert wird. */
+    private boolean isConnected = false;
+    private boolean isHomed = false;
+    private double maxSpeed;
+    private double speed;
+    private double acceleration;
+    private double minPosPan;
+    private double maxPosPan;
+    private double minPosTilt;
+    private double maxPosTilt;
+    private double stepPerDegree;
+
+    /**
+     * Die Ansicht, die ausschließlich auf dem JavaFX Application Thread
+     * geändert wird.
+     */
     private final Gui gui;
 
     /**
-     * Referenzen auf beide Kommunikationskomponenten.
+     * Schnittstelle zur seriellen Kommunikation.
      */
-    private volatile CommunicationComponents communicationComponents;
+    private SerialInterpreter serialInterpreter;
 
-    /** Verhindert, dass beim Schließen weitere GUI-Aufgaben eingeplant werden. */
-    private final AtomicBoolean acceptsGuiUpdates = new AtomicBoolean(true);
+    /**
+     * Schnittstelle zur Stellarium-Kommunikation.
+     */
+    private StellariumAPI stellariumAPI;
 
     /**
      * Erstellt den Vermittler für die angegebene Ansicht.
@@ -35,121 +50,82 @@ public final class MainController {
      * @param gui die JavaFX-Ansicht der Anwendung
      */
     public MainController(Gui gui) {
-        this.gui = Objects.requireNonNull(gui, "gui darf nicht null sein");
+        this.gui = gui;
+        serialInterpreter = new SerialInterpreter(this);
+        stellariumAPI = new StellariumAPI(this);
     }
 
-    /**
-     * Verbindet den Controller einmalig mit den bereits erzeugten
-     * Kommunikationskomponenten.
-     *
-     * @param serialInterpreter Schnittstelle zur ESP32-Kommunikation
-     * @param stellariumAPI Schnittstelle zur Stellarium-Kommunikation
-     * @throws IllegalStateException wenn die Komponenten bereits verbunden sind
-     */
-    public synchronized void connectCommunicationComponents(
-            SerialInterpreter serialInterpreter, StellariumAPI stellariumAPI) {
-        if (communicationComponents != null) {
-            throw new IllegalStateException("Kommunikationskomponenten wurden bereits verbunden");
+    // -------------------------------------------------------------------------
+    // Initialisierung der Verbindungen zu Stellarium und ESP
+    // -------------------------------------------------------------------------
+    // sendet den VErbindungsbefehl mit Port an SerialInterpreter
+    public boolean connectTelescope(SerialPort port) {
+        boolean connected = serialInterpreter.connect(port);
+        isConnected = connected; 
+        return connected;
+    }
+
+    // -------------------------------------------------------------------------
+    // Kommunikation der parameter und Statusmeldungen zwischen Serial Interpreter und GUI
+    // -------------------------------------------------------------------------
+
+    // sendet und setzt die Parameter nach empfang der Parameter vom SerialInterpreter
+    public void recieveParams(double maxSpeed, double speed, double acceleration, double minPosPan, double maxPosPan,
+            double minPosTilt, double maxPosTilt, double stepPerDegree) {
+        gui.initTelescopeParams(maxSpeed, speed, minPosPan, maxPosPan, minPosTilt, maxPosTilt);
+        isConnected = true;
+        this.maxSpeed = maxSpeed;
+        this.speed = speed;
+        this.acceleration = acceleration;
+        this.minPosPan = minPosPan;
+        this.maxPosPan = maxPosPan;
+        this.minPosTilt = minPosTilt;
+        this.maxPosTilt = maxPosTilt;
+        this.stepPerDegree = stepPerDegree;
+    }
+
+    // empfängt den Status und sendet ihn an die GUI
+    public void recieveStatus(boolean homed, boolean gotoActive, boolean moveActive, boolean followActive) {
+        int status = 1;
+        if (gotoActive || moveActive) {
+            status = 4;
         }
-        communicationComponents = new CommunicationComponents(
-                Objects.requireNonNull(serialInterpreter, "serialInterpreter darf nicht null sein"),
-                Objects.requireNonNull(stellariumAPI, "stellariumAPI darf nicht null sein"));
-    }
-
-    /**
-     * Liefert die Komponente, an die eine spätere GUI Befehle für den ESP32
-     * direkt übergeben kann.
-     *
-     * @return der verbundene SerialInterpreter
-     */
-    public SerialInterpreter serialInterpreter() {
-        return components().serialInterpreter();
-    }
-
-    /**
-     * Liefert die Komponente, an die eine spätere GUI Stellarium-Anfragen
-     * direkt übergeben kann.
-     *
-     * @return die verbundene StellariumAPI
-     */
-    public StellariumAPI stellariumAPI() {
-        return components().stellariumAPI();
-    }
-
-    /**
-     * Nimmt unveränderte Daten aus dem SerialInterpreter entgegen.
-     *
-     * <p>Die eigentliche GUI-Aktualisierung wird bei Bedarf auf dem JavaFX
-     * Application Thread eingeplant.</p>
-     *
-     * @param data die empfangenen seriellen Daten
-     */
-    public void onSerialDataReceived(String data) {
-        Objects.requireNonNull(data, "data darf nicht null sein");
-        updateGui(() -> gui.showSerialDataReceived(data));
-    }
-
-    /**
-     * Nimmt Informationen aus der StellariumAPI entgegen.
-     *
-     * <p>Die eigentliche GUI-Aktualisierung wird bei Bedarf auf dem JavaFX
-     * Application Thread eingeplant.</p>
-     *
-     * @param information die von Stellarium gelieferte Information
-     */
-    public void onStellariumInformationReceived(String information) {
-        Objects.requireNonNull(information, "information darf nicht null sein");
-        updateGui(() -> gui.showStellariumInformationReceived(information));
-    }
-
-    /**
-     * Schließt die GUI-Seite des Controllers. {@code Main} ruft dies beim
-     * Anwendungsende auf.
-     */
-    public void shutdown() {
-        acceptsGuiUpdates.set(false);
-    }
-
-    /** Führt eine GUI-Änderung sofort oder über die JavaFX-Ereigniswarteschlange aus. */
-    private void updateGui(Runnable update) {
-        if (!acceptsGuiUpdates.get()) {
-            return;
+        if (followActive) {
+            status = 3;
         }
-        if (Platform.isFxApplicationThread()) {
-            update.run();
-            return;
-        }
-        try {
-            Platform.runLater(() -> {
-                if (acceptsGuiUpdates.get()) {
-                    update.run();
-                }
-            });
-        } catch (IllegalStateException ignored) {
-            // JavaFX wurde bereits beendet; eine Anzeige ist dann nicht mehr möglich.
-        }
+        gui.statSetStatus(status);
+
+        gui.statReferenziert(homed);
     }
 
-    /** Liefert die während der Initialisierung atomar gesetzten Komponenten. */
-    private CommunicationComponents components() {
-        CommunicationComponents components = communicationComponents;
-        if (components == null) {
-            throw new IllegalStateException("Kommunikationskomponenten sind noch nicht verbunden");
-        }
-        return components;
+    public void recievePosition(double alt, double az) {
+        gui.setPosition(alt, az);
     }
 
-    /** Bündelt beide Referenzen, damit sie für Leser nur gemeinsam sichtbar werden. */
-    private record CommunicationComponents(SerialInterpreter serialInterpreter, StellariumAPI stellariumAPI) {
+    public void recieveFehler(String fehlermeldung) {
+        gui.appendFeedback("FEHLER: " + fehlermeldung);
     }
 
- 
+    
+    // sendet und bearbeitet den E-Stop befehl an GUI und SerialInterpreter
+    public void eStop() {
+        serialInterpreter.sendEStop();
+        gui.statSetStatus(5);
+        gui.statReferenziert(false);
+        gui.enablePositionen(false);
+        gui.enableTabs(false);
+        gui.enableSteuerkreuz(false);
+    }
 
+    public void startHoming() {
+        gui.statSetStatus(2);
+        serialInterpreter.startHoming();
+    }
 
-
-
-
-
-
-
+    public void HomingFinished() {
+        gui.statSetStatus(1);
+        gui.enableAllControls(true);
+        isHomed = true;
+        gui.statReferenziert(true);
+    }
 }

@@ -67,6 +67,8 @@ public final class Gui {
     private Circle statHomed;
     @FXML
     private Button notStop;
+    @FXML
+    private Button HomingRoutine;
 
     // -------------------------------------------------------------------------
     // Bereiche und Navigation
@@ -133,9 +135,10 @@ public final class Gui {
         this.stage = Objects.requireNonNull(stage, "stage darf nicht null sein");
     }
 
-    /** Lädt die FXML-Oberfläche und zeigt das Hauptfenster an. */
+    /**
+     * Lädt die FXML-Oberfläche und zeigt das Hauptfenster an.
+     */
     public void show() {
-        requireApplicationThread();
         stage.setTitle("Teleskopsteuerung");
         try {
             FXMLLoader loader = new FXMLLoader(
@@ -156,9 +159,10 @@ public final class Gui {
     // -------------------------------------------------------------------------
     // GUI-Initialisierung
     // -------------------------------------------------------------------------
-    /** Richtet alle von Java-Code verwalteten GUI-Elemente ein. */
+    /**
+     * Richtet alle von Java-Code verwalteten GUI-Elemente ein.
+     */
     private void initializeGui() {
-        requireApplicationThread();
 
         // Die ComboBox zeigt weiterhin SerialPort-Objekte an, wandelt deren
         // Darstellung aber ausschließlich in den vom Betriebssystem vergebenen
@@ -184,9 +188,10 @@ public final class Gui {
     /**
      * Verknüpft alle FXML-Buttons mit ihren Handler-Methoden.
      *
-     * <p>Die Lambdas sind nur die Verknüpfungspunkte. Die eigentliche Logik
-     * liegt in benannten Methoden, sodass sie später übersichtlich erweitert
-     * oder durch Controller-Aufrufe ersetzt werden kann.</p>
+     * <p>
+     * Die Lambdas sind nur die Verknüpfungspunkte. Die eigentliche Logik liegt
+     * in benannten Methoden, sodass sie später übersichtlich erweitert oder
+     * durch Controller-Aufrufe ersetzt werden kann.</p>
      */
     private void initializeButtonHandlers() {
         reloadCom.setOnAction(event -> handleReloadCom());
@@ -200,13 +205,17 @@ public final class Gui {
         links.setOnAction(event -> appendFeedback("Steuerung: Links"));
     }
 
-    /** Lädt die verfügbaren COM-Ports neu und aktualisiert die ComboBox. */
+    /**
+     * Lädt die verfügbaren COM-Ports neu und aktualisiert die ComboBox.
+     */
     private void handleReloadCom() {
         fillComPorts(SerialPort.getCommPorts());
         appendFeedback("COM-Ports neu geladen.");
     }
 
-    /** Öffnet den ausgewählten COM-Port oder meldet eine fehlende Auswahl. */
+    /**
+     * Öffnet den ausgewählten COM-Port oder meldet eine fehlende Auswahl.
+     */
     private void handleTeleskopVerbinden() {
         SerialPort selectedPort = comPortsTeleskop.getSelectionModel().getSelectedItem();
         if (selectedPort == null) {
@@ -215,7 +224,7 @@ public final class Gui {
             return;
         }
 
-        if (selectedPort.openPort()) {
+        if (mainController.connectTelescope(selectedPort)) {
             statTeleskopVerbunden.setFill(GRUEN);
             appendFeedback(selectedPort.getSystemPortName() + " wurde geöffnet.");
         } else {
@@ -224,17 +233,24 @@ public final class Gui {
         }
     }
 
-    /** Platzhalter für die spätere Stellarium-Verbindung. */
+    /**
+     * Platzhalter für die spätere Stellarium-Verbindung.
+     */
     private void handleStellariumVerbinden() {
         appendFeedback("Stellarium-Verbindung ist noch nicht implementiert.");
     }
 
-    /** Platzhalter für die spätere Not-Stop-Aktion. */
+    /**
+     * Platzhalter für die spätere Not-Stop-Aktion.
+     */
     private void handleNotStop() {
+        mainController.eStop();
         appendFeedback("Not-Stop wurde ausgelöst.");
     }
 
-    /** Fügt eine Meldung am Ende des Feedback-Bereichs ein. */
+    /**
+     * Fügt eine Meldung am Ende des Feedback-Bereichs ein.
+     */
     public void appendFeedback(String text) {
         if (feedbackPanel != null) {
             feedbackPanel.appendText(text + System.lineSeparator());
@@ -249,32 +265,7 @@ public final class Gui {
      * einmal nach der Erstellung beider Objekte aufgerufen.
      */
     public void setMainController(MainController mainController) {
-        this.mainController = Objects.requireNonNull(
-                mainController,
-                "mainController darf nicht null sein");
-    }
-
-    /** Zeigt eine Meldung aus der seriellen Kommunikation an. */
-    void showSerialDataReceived(String data) {
-        Objects.requireNonNull(data, "data darf nicht null sein");
-        requireApplicationThread();
-        stage.setTitle("Teleskopsteuerung – serielle Daten empfangen");
-    }
-
-    /** Zeigt eine Meldung aus der Stellarium-Kommunikation an. */
-    void showStellariumInformationReceived(String information) {
-        Objects.requireNonNull(information, "information darf nicht null sein");
-        requireApplicationThread();
-        stage.setTitle("Teleskopsteuerung – Stellarium-Daten empfangen");
-    }
-
-    // -------------------------------------------------------------------------
-    // JavaFX-Threadprüfung
-    // -------------------------------------------------------------------------
-    private void requireApplicationThread() {
-        if (!Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("GUI-Zugriff ist nur auf dem JavaFX Application Thread erlaubt");
-        }
+        this.mainController = mainController;
     }
 
     // -------------------------------------------------------------------------
@@ -283,7 +274,8 @@ public final class Gui {
     /**
      * Konfiguriert die Anzeige der COM-Port-ComboBox.
      *
-     * <p>Der StringConverter verändert nicht die gespeicherten Elemente:
+     * <p>
+     * Der StringConverter verändert nicht die gespeicherten Elemente:
      * {@code comPortsTeleskop.getSelectionModel().getSelectedItem()} liefert
      * weiterhin das ursprüngliche SerialPort-Objekt.</p>
      */
@@ -306,26 +298,117 @@ public final class Gui {
     /**
      * Befüllt die COM-Port-ComboBox aus einem SerialPort-Array.
      *
-     * <p>Bei null oder einem leeren Array wird die Liste geleert und die
-     * bisherige Auswahl entfernt. Enthaltene null-Einträge werden übersprungen;
-     * alle gültigen SerialPort-Objekte bleiben unverändert in der Liste.</p>
+     * <p>
+     * Bei null oder einem leeren Array wird die Liste geleert und die bisherige
+     * Auswahl entfernt. Enthaltene null-Einträge werden übersprungen; alle
+     * gültigen SerialPort-Objekte bleiben unverändert in der Liste.</p>
      *
      * @param ports verfügbare COM-Ports; darf null oder leer sein
      */
     public void fillComPorts(SerialPort[] ports) {
-        requireApplicationThread();
+
+        // Merkt sich den bisherigen Gerätenamen. Nach einem Refresh wird die
+        // Auswahl nur wiederhergestellt, wenn derselbe Port noch vorhanden ist.
+        SerialPort selectedPort = comPortsTeleskop.getSelectionModel().getSelectedItem();
+        String selectedPortName = selectedPort == null ? null : selectedPort.getSystemPortName();
 
         ObservableList<SerialPort> portList = FXCollections.observableArrayList();
         if (ports != null) {
             for (SerialPort port : ports) {
-                if (port != null) {
+                if (port != null && port.getSystemPortName() != null
+                        && !portList.stream().anyMatch(existingPort
+                                -> port.getSystemPortName().equals(existingPort.getSystemPortName()))) {
                     portList.add(port);
                 }
             }
         }
 
+        // Die alte Liste wird explizit geleert, damit ComboBox und Popup keine
+        // bereits entfernten Ports weiter anzeigen.
+        comPortsTeleskop.getItems().clear();
         comPortsTeleskop.setItems(portList);
         comPortsTeleskop.getSelectionModel().clearSelection();
+        comPortsTeleskop.setValue(null);
+
+        // Alte Auswahl nur wiederherstellen, wenn der Port weiterhin existiert.
+        if (selectedPortName != null) {
+            for (SerialPort port : portList) {
+                if (selectedPortName.equals(port.getSystemPortName())) {
+                    comPortsTeleskop.getSelectionModel().select(port);
+                    break;
+                }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Teleskop-Initialisierung
+    // -------------------------------------------------------------------------
+
+    public void initTelescopeParams(double maxSpeed, double speed, double minPosPan, double maxPosPan, double minPosTilt, double maxPosTilt) {
+        
+        initDoubleSpinner(sollPosAlt, minPosTilt, maxPosTilt, 0.0, 0.1);
+        initDoubleSpinner(sollPosAz, minPosPan, maxPosPan, 0.0, 0.1);
+        geschwindigkeitAuswahl.setMin(0.1);
+        geschwindigkeitAuswahl.setMax(maxSpeed);
+        geschwindigkeitAuswahl.setValue(speed);
+
+        enableStopHomeButtons(true);
+    }
+
+    // -------------------------------------------------------------------------
+    // Positionsanzeige
+    // -------------------------------------------------------------------------
+
+    public void setPosition(double alt, double az) {
+        
+        Platform.runLater(() -> {
+            istPosAlt.setText(String.format(Locale.GERMANY, "%.6f", alt));
+            istPosAz.setText(String.format(Locale.GERMANY, "%.6f", az));
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // Disable/Enable von GUI-Elementen
+    // -------------------------------------------------------------------------
+    public void enablePositionen(boolean enabled) {
+        sollPosAlt.setDisable(!enabled);
+        sollPosAz.setDisable(!enabled);
+        setSollPos.setDisable(!enabled);
+    }
+
+    public void enableSteuerkreuz(boolean enabled) {
+        steuerkreuz.setDisable(!enabled);
+    }
+
+    public void enableTabs(boolean enabled) {
+        tabPane.setDisable(!enabled);
+    }
+
+    public void enableStopHomeButtons(boolean enabled) {
+        notStop.setDisable(!enabled);
+        HomingRoutine.setDisable(!enabled);
+    }
+    public void enableAllControls(boolean enabled) {
+        enablePositionen(enabled);
+        enableSteuerkreuz(enabled);
+        enableTabs(enabled);
+        enableStopHomeButtons(enabled);
+    }
+
+    // -------------------------------------------------------------------------
+    // Statusanzeigen
+    // -------------------------------------------------------------------------
+
+    public void statReferenziert(boolean active) {
+        statHomed.setFill(active ? GRUEN : ROT);
+    }
+
+    public void statSetStatus(int status) {
+        statIdle.setFill(status == 1 ? GRUEN : ROT);
+        statHoming.setFill(status == 2 ? GRUEN : ROT);
+        statFollow.setFill(status == 3 ? GRUEN : ROT);
+        statBewegung.setFill(status == 4 ? GRUEN : ROT);
     }
 
     // -------------------------------------------------------------------------

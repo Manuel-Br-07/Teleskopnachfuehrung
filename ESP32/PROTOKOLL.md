@@ -33,7 +33,7 @@
 | `Rechts <Geschwindigkeit>` | `+OK` | Fährt die PAN-Achse nach rechts; `+DONE` am Ende. |
 | `Stop` | `+OK` | Hält die Bewegung kontrolliert an und leert die Bewegungswarteschlange. |
 | `E-Stop` | `+OK` | Stoppt sofort, deaktiviert die Treiber und löscht den Homing-Status. |
-| `Pos` | `+POS <Azimut> <Höhe>` | Eine Antwort pro Anfrage, nicht periodisch. |
+| `Pos` | `Pan: <Azimut> Tilt: <Höhe>` | Eine Antwort pro Anfrage, nicht periodisch. |
 | `Status` | `+STATUS` | Statusblock, siehe unten. |
 | `Params` | `+PARAMS` | Parameterblock, danach `+OK`. |
 | `Speed <Geschwindigkeit>` | `+OK` | Setzt die Standardgeschwindigkeit für beide Achsen. |

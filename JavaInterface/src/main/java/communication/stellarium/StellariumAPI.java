@@ -2,15 +2,8 @@ package communication.stellarium;
 
 import gui.MainController;
 
-import java.util.Objects;
-
 /**
  * Schnittstelle für die spätere Kommunikation mit Stellarium.
- *
- * <p>Die Klasse legt absichtlich weder Endpunkte noch Anfrage- oder
- * Antwortformate fest. Spätere Stellarium-Kommunikation meldet erhaltene
- * Informationen über
- * {@link #reportReceivedInformation(String)} an den Controller.</p>
  */
 public final class StellariumAPI {
 
@@ -24,19 +17,8 @@ public final class StellariumAPI {
      * @param mainController Empfänger später eingehender Stellarium-Daten
      */
     public StellariumAPI(MainController mainController) {
-        this.mainController = Objects.requireNonNull(mainController, "mainController darf nicht null sein");
+        this.mainController = mainController;
     }
 
-    /**
-     * Leitet eine später aus einer Stellarium-Antwort gewonnene Information an
-     * den MainController weiter. Der Controller sorgt für den Wechsel auf den
-     * JavaFX Application Thread.
-     *
-     * @param information unverändert übermittelte Stellarium-Information
-     */
-    public void reportReceivedInformation(String information) {
-        mainController.onStellariumInformationReceived(
-                Objects.requireNonNull(information, "information darf nicht null sein"));
-    }
 
 }

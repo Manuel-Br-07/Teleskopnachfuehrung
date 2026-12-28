@@ -59,7 +59,7 @@
     </MenuBar>
     <AnchorPane maxHeight="-1.0" maxWidth="-1.0" prefHeight="555.0" prefWidth="823.0" VBox.vgrow="ALWAYS">
       <children>
-            <AnchorPane layoutX="-32.0" layoutY="-74.0" prefHeight="45.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+            <AnchorPane prefHeight="45.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
                <children>
                   <Label layoutX="13.0" layoutY="12.0" text="Verbindungszustände:" AnchorPane.bottomAnchor="12.0" AnchorPane.leftAnchor="10.0" AnchorPane.topAnchor="12.0" />
                   <Circle fx:id="statTeleskopVerbunden" fill="RED" layoutX="204.0" layoutY="23.0" radius="9.0" stroke="BLACK" strokeType="INSIDE" AnchorPane.bottomAnchor="13.0" AnchorPane.leftAnchor="195.0" AnchorPane.topAnchor="14.0" />
@@ -81,18 +81,18 @@
                   </Separator>
                   <Label layoutX="705.0" layoutY="14.0" text="Referenziert:" AnchorPane.bottomAnchor="12.0" AnchorPane.rightAnchor="205.0" AnchorPane.topAnchor="12.0" />
                   <Circle fx:id="statHomed" fill="RED" layoutX="791.0" layoutY="24.0" radius="9.0" stroke="BLACK" strokeType="INSIDE" AnchorPane.bottomAnchor="13.0" AnchorPane.rightAnchor="180.0" AnchorPane.topAnchor="14.0" />
-                  <Button fx:id="notStop" alignment="CENTER" layoutX="866.0" layoutY="3.0" mnemonicParsing="false" prefHeight="31.0" text="Not-Stop" textFill="RED" AnchorPane.bottomAnchor="7.0" AnchorPane.rightAnchor="25.0" AnchorPane.topAnchor="7.0">
+                  <Button fx:id="notStop" alignment="CENTER" disable="true" layoutX="866.0" layoutY="3.0" mnemonicParsing="false" prefHeight="31.0" text="Not-Stop" textFill="RED" AnchorPane.bottomAnchor="7.0" AnchorPane.rightAnchor="25.0" AnchorPane.topAnchor="7.0">
                      <font>
                         <Font name="System Bold" size="14.0" />
                      </font>
                   </Button>
                   <Button fx:id="reloadCom" layoutX="631.0" layoutY="10.0" mnemonicParsing="false" prefWidth="25.0" text="↻" AnchorPane.leftAnchor="340.0" />
-                  <Button fx:id="HomingRoutine" layoutX="805.0" layoutY="11.0" mnemonicParsing="false" text="Home" AnchorPane.bottomAnchor="9.0" AnchorPane.rightAnchor="116.0" AnchorPane.topAnchor="11.0" />
+                  <Button fx:id="HomingRoutine" disable="true" layoutX="805.0" layoutY="11.0" mnemonicParsing="false" text="Home" AnchorPane.bottomAnchor="9.0" AnchorPane.rightAnchor="116.0" AnchorPane.topAnchor="11.0" />
                </children>
             </AnchorPane>
             <SplitPane dividerPositions="0.7" layoutY="43.0" prefHeight="566.0" prefWidth="977.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="45.0">
               <items>
-                  <TabPane fx:id="tabPane" prefHeight="329.0" prefWidth="470.0" tabClosingPolicy="UNAVAILABLE">
+                  <TabPane fx:id="tabPane" disable="true" prefHeight="329.0" prefWidth="470.0" tabClosingPolicy="UNAVAILABLE">
                     <tabs>
                       <Tab text="Untitled Tab 1">
                         <content>
@@ -165,8 +165,8 @@
                                     <AnchorPane prefHeight="200.0" prefWidth="200.0">
                                        <children>
                                           <Label layoutX="40.0" layoutY="14.0" text="Alt" AnchorPane.leftAnchor="45.0" AnchorPane.rightAnchor="45.0" AnchorPane.topAnchor="3.0" />
-                                          <Spinner fx:id="sollPosAlt" editable="true" layoutX="-9.0" layoutY="29.0" AnchorPane.leftAnchor="3.0" AnchorPane.rightAnchor="3.0" AnchorPane.topAnchor="25.0" />
-                                          <Label fx:id="istPosAlt" layoutX="69.0" layoutY="60.0" prefHeight="17.0" prefWidth="62.0" text="0,000000" AnchorPane.rightAnchor="10.0">
+                                          <Spinner fx:id="sollPosAlt" disable="true" editable="true" layoutX="-9.0" layoutY="29.0" AnchorPane.leftAnchor="3.0" AnchorPane.rightAnchor="3.0" AnchorPane.topAnchor="25.0" />
+                                          <Label fx:id="istPosAlt" layoutX="69.0" layoutY="60.0" prefHeight="17.0" prefWidth="75.0" text="0,000000" AnchorPane.rightAnchor="3.0">
                                              <font>
                                                 <Font size="14.0" />
                                              </font>
@@ -181,8 +181,8 @@
                                     <AnchorPane prefHeight="86.0" prefWidth="112.0">
                                        <children>
                                           <Label alignment="CENTER" layoutX="46.0" layoutY="6.0" text="Az" AnchorPane.leftAnchor="46.0" AnchorPane.rightAnchor="46.0" AnchorPane.topAnchor="3.0" />
-                                          <Spinner fx:id="sollPosAz" editable="true" layoutY="29.0" AnchorPane.leftAnchor="3.0" AnchorPane.rightAnchor="3.0" AnchorPane.topAnchor="25.0" />
-                                          <Label fx:id="istPosAz" layoutX="68.0" layoutY="61.0" prefHeight="17.0" prefWidth="62.0" text="0,000000" AnchorPane.rightAnchor="10.0">
+                                          <Spinner fx:id="sollPosAz" disable="true" editable="true" layoutY="29.0" AnchorPane.leftAnchor="3.0" AnchorPane.rightAnchor="3.0" AnchorPane.topAnchor="25.0" />
+                                          <Label fx:id="istPosAz" layoutX="68.0" layoutY="61.0" prefHeight="17.0" prefWidth="75.0" text="0,000000" AnchorPane.rightAnchor="3.0">
                                              <font>
                                                 <Font size="14.0" />
                                              </font>
@@ -199,7 +199,7 @@
                            </children>
                         </AnchorPane>
                         <Separator layoutX="6.0" layoutY="373.0" prefWidth="210.0" AnchorPane.bottomAnchor="190.0" AnchorPane.leftAnchor="0.0" />
-                        <AnchorPane fx:id="steuerkreuz" layoutX="24.0" layoutY="371.0" prefHeight="180.0" prefWidth="200.0" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="10.0">
+                        <AnchorPane fx:id="steuerkreuz" disable="true" layoutX="24.0" layoutY="371.0" prefHeight="180.0" prefWidth="200.0" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="10.0">
                            <children>
                               <Label alignment="CENTER" layoutX="80.0" layoutY="6.0" prefHeight="17.0" prefWidth="70.0" text="Steuerkreuz" AnchorPane.leftAnchor="10.0" AnchorPane.rightAnchor="10.0" AnchorPane.topAnchor="3.0">
                                  <font>
@@ -239,7 +239,7 @@
                            </children>
                         </AnchorPane>
                         <Separator layoutX="210.0" layoutY="352.0" orientation="VERTICAL" prefHeight="193.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="210.0" />
-                        <Button fx:id="setSollPos" layoutX="223.0" layoutY="372.0" mnemonicParsing="false" text="Goto" AnchorPane.bottomAnchor="165.0" AnchorPane.leftAnchor="225.0" AnchorPane.rightAnchor="15.0" />
+                        <Button fx:id="setSollPos" disable="true" layoutX="223.0" layoutY="372.0" mnemonicParsing="false" text="Goto" AnchorPane.bottomAnchor="165.0" AnchorPane.leftAnchor="225.0" AnchorPane.rightAnchor="15.0" />
                      </children>
                   </AnchorPane>
               </items>
