@@ -14,6 +14,9 @@ import javafx.stage.Stage;
  */
 public final class Main extends Application {
 
+    /** Controller wird als Feld gespeichert, damit stop() ihn schließen kann. */
+    private MainController mainController;
+
     /**
      * Initialisiert die Anwendung und verknüpft die Komponenten. JavaFX führt
      * diese Methode auf dem JavaFX Application Thread aus.
@@ -23,9 +26,17 @@ public final class Main extends Application {
     @Override
     public void start(Stage stage) {
         Gui gui = new Gui(stage);
-        MainController mainController = new MainController(gui);
+        mainController = new MainController(gui);
         gui.setMainController(mainController);
         gui.show();
+    }
+
+    /** Schließt den COM-Port, bevor JavaFX die Anwendung beendet. */
+    @Override
+    public void stop() {
+        if (mainController != null) {
+            mainController.disconnectTelescope();
+        }
     }
 
     /** Startet JavaFX und damit die Anwendung. */

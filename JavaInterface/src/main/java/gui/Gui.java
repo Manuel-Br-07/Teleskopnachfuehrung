@@ -68,7 +68,7 @@ public final class Gui {
     @FXML
     private Button notStop;
     @FXML
-    private Button HomingRoutine;
+    private Button homingRoutine;
 
     // -------------------------------------------------------------------------
     // Bereiche und Navigation
@@ -197,12 +197,14 @@ public final class Gui {
         reloadCom.setOnAction(event -> handleReloadCom());
         TeleskopVerbinden.setOnAction(event -> handleTeleskopVerbinden());
         stellariumVerbinden.setOnAction(event -> handleStellariumVerbinden());
+        homingRoutine.setOnAction(event -> handleHomingRoutine());
         notStop.setOnAction(event -> handleNotStop());
         auf.setOnAction(event -> appendFeedback("Steuerung: Auf"));
         ab.setOnAction(event -> appendFeedback("Steuerung: Ab"));
         stop.setOnAction(event -> appendFeedback("Steuerung: Stop"));
         rechts.setOnAction(event -> appendFeedback("Steuerung: Rechts"));
         links.setOnAction(event -> appendFeedback("Steuerung: Links"));
+        setSollPos.setOnAction(event -> handleSetSollPos());
     }
 
     /**
@@ -216,7 +218,7 @@ public final class Gui {
     /**
      * Öffnet den ausgewählten COM-Port oder meldet eine fehlende Auswahl.
      */
-    private void handleTeleskopVerbinden() {
+    public void handleTeleskopVerbinden() {
         SerialPort selectedPort = comPortsTeleskop.getSelectionModel().getSelectedItem();
         if (selectedPort == null) {
             appendFeedback("Kein COM-Port ausgewählt.");
@@ -230,7 +232,22 @@ public final class Gui {
         } else {
             statTeleskopVerbunden.setFill(ROT);
             appendFeedback(selectedPort.getSystemPortName() + " konnte nicht geöffnet werden.");
+            enableAllControls(false);
         }
+    }
+
+    /**
+     * Bearbeitet einen verlorenen COM-Port.
+     *
+     * <p>Der alte Port wird nicht automatisch erneut verbunden. Zuerst wird
+     * die Portliste neu geladen, damit die Auswahl nur noch aktuelle
+     * jSerialComm-Portobjekte enthält.</p>
+     */
+    public void handleVerbindungsabbruchTeleskop() {
+        statTeleskopVerbunden.setFill(ROT);
+        appendFeedback("Verbindung zum Teleskop wurde verloren.");
+        enableAllControls(false);
+        fillComPorts(SerialPort.getCommPorts());
     }
 
     /**
@@ -246,6 +263,19 @@ public final class Gui {
     private void handleNotStop() {
         mainController.eStop();
         appendFeedback("Not-Stop wurde ausgelöst.");
+    }
+
+    private void handleHomingRoutine() {
+        mainController.startHoming();
+        appendFeedback("Homing gestartet.");
+        statSetStatus(2);
+    }
+
+    private void handleSetSollPos() {
+        double alt = sollPosAlt.getValue();
+        double az = sollPosAz.getValue();
+        double speed = geschwindigkeitAuswahl.getValue();
+        mainController.sendGoto(alt, az, speed);
     }
 
     /**
@@ -387,7 +417,7 @@ public final class Gui {
 
     public void enableStopHomeButtons(boolean enabled) {
         notStop.setDisable(!enabled);
-        HomingRoutine.setDisable(!enabled);
+        homingRoutine.setDisable(!enabled);
     }
     public void enableAllControls(boolean enabled) {
         enablePositionen(enabled);

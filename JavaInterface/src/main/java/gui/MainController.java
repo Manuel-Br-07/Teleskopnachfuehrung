@@ -4,6 +4,7 @@ import com.fazecast.jSerialComm.SerialPort;
 
 import communication.serial.SerialInterpreter;
 import communication.stellarium.StellariumAPI;
+import javafx.application.Platform;
 
 /**
  * Vermittelt zwischen der JavaFX-Ansicht und den beiden
@@ -65,6 +66,20 @@ public class MainController {
         return connected;
     }
 
+    /** Schließt die serielle Verbindung beim Beenden der Anwendung. */
+    public void disconnectTelescope() {
+        serialInterpreter.disconnect();
+        isConnected = false;
+        isHomed = false;
+    }
+
+
+    public void recieveVerbindungsabbruchTeleskop() {
+        isConnected = false;
+        isHomed = false;
+        Platform.runLater(gui::handleVerbindungsabbruchTeleskop);
+    }
+
     // -------------------------------------------------------------------------
     // Kommunikation der parameter und Statusmeldungen zwischen Serial Interpreter und GUI
     // -------------------------------------------------------------------------
@@ -72,7 +87,8 @@ public class MainController {
     // sendet und setzt die Parameter nach empfang der Parameter vom SerialInterpreter
     public void recieveParams(double maxSpeed, double speed, double acceleration, double minPosPan, double maxPosPan,
             double minPosTilt, double maxPosTilt, double stepPerDegree) {
-        gui.initTelescopeParams(maxSpeed, speed, minPosPan, maxPosPan, minPosTilt, maxPosTilt);
+        Platform.runLater(() ->
+                gui.initTelescopeParams(maxSpeed, speed, minPosPan, maxPosPan, minPosTilt, maxPosTilt));
         isConnected = true;
         this.maxSpeed = maxSpeed;
         this.speed = speed;
@@ -93,39 +109,51 @@ public class MainController {
         if (followActive) {
             status = 3;
         }
-        gui.statSetStatus(status);
-
-        gui.statReferenziert(homed);
+        final int statusForGui = status;
+        Platform.runLater(() -> {
+            gui.statSetStatus(statusForGui);
+            gui.statReferenziert(homed);
+        });
+        isHomed = homed;
     }
 
     public void recievePosition(double alt, double az) {
-        gui.setPosition(alt, az);
+        Platform.runLater(() -> gui.setPosition(alt, az));
     }
 
     public void recieveFehler(String fehlermeldung) {
-        gui.appendFeedback("FEHLER: " + fehlermeldung);
+        Platform.runLater(() -> gui.appendFeedback("FEHLER: " + fehlermeldung));
     }
 
     
     // sendet und bearbeitet den E-Stop befehl an GUI und SerialInterpreter
     public void eStop() {
         serialInterpreter.sendEStop();
-        gui.statSetStatus(5);
-        gui.statReferenziert(false);
-        gui.enablePositionen(false);
-        gui.enableTabs(false);
-        gui.enableSteuerkreuz(false);
+        Platform.runLater(() -> {
+            gui.statSetStatus(5);
+            gui.statReferenziert(false);
+            gui.enablePositionen(false);
+            gui.enableTabs(false);
+            gui.enableSteuerkreuz(false);
+        });
     }
 
     public void startHoming() {
-        gui.statSetStatus(2);
+        Platform.runLater(() -> gui.statSetStatus(2));
         serialInterpreter.startHoming();
+        gui.statSetStatus(2);
     }
 
-    public void HomingFinished() {
-        gui.statSetStatus(1);
-        gui.enableAllControls(true);
+    public void recieveHomingFinished() {
+        Platform.runLater(() -> {
+            gui.statSetStatus(1);
+            gui.enableAllControls(true);
+            gui.statReferenziert(true);
+        });
         isHomed = true;
-        gui.statReferenziert(true);
+    }
+
+    public void sendGoto(double alt, double az, double speed) {
+        serialInterpreter.sendGoto(alt, az, speed);
     }
 }
