@@ -35,7 +35,7 @@ import javafx.util.StringConverter;
  * JavaFX-Steuerelemente. {@link MainController} ist der Vermittler zwischen
  * Ansicht und Kommunikationskomponenten.</p>
  */
-public final class Gui {
+public final class MainGui {
 
     private final Stage stage;
 
@@ -76,6 +76,10 @@ public final class Gui {
     @FXML
     private TabPane tabPane;
     @FXML
+    private SetupTabController setupTabController;
+    @FXML
+    private StellariumControllTabController stellariumControllTabController;
+    @FXML
     private TextArea feedbackPanel;
     @FXML
     private AnchorPane status;
@@ -107,6 +111,8 @@ public final class Gui {
     private Label istPosAz;
     @FXML
     private Button setSollPos;
+    @FXML
+    private Button setStellariumPos;
 
     // -------------------------------------------------------------------------
     // Steuerkreuz und Geschwindigkeit
@@ -131,7 +137,7 @@ public final class Gui {
     // -------------------------------------------------------------------------
     // Konstruktion und Lebenszyklus
     // -------------------------------------------------------------------------
-    public Gui(Stage stage) {
+    public MainGui(Stage stage) {
         this.stage = Objects.requireNonNull(stage, "stage darf nicht null sein");
     }
 
@@ -142,8 +148,7 @@ public final class Gui {
         stage.setTitle("Teleskopsteuerung");
         try {
             FXMLLoader loader = new FXMLLoader(
-                    Objects.requireNonNull(
-                            Gui.class.getResource("/fxml/MainGUI.fxml"),
+                    Objects.requireNonNull(MainGui.class.getResource("/fxml/MainGUI.fxml"),
                             "FXML-Ressource /fxml/MainGUI.fxml wurde nicht gefunden"));
             // Die @FXML-Felder gehören zu diesem bereits bestehenden Gui-Objekt.
             loader.setController(this);
@@ -163,6 +168,7 @@ public final class Gui {
      * Richtet alle von Java-Code verwalteten GUI-Elemente ein.
      */
     private void initializeGui() {
+        initializeTabControllers();
 
         // Die ComboBox zeigt weiterhin SerialPort-Objekte an, wandelt deren
         // Darstellung aber ausschließlich in den vom Betriebssystem vergebenen
@@ -182,6 +188,24 @@ public final class Gui {
         initializeButtonHandlers();
     }
 
+    /**
+     * Verknüpft die Controller der eingebundenen Tab-FXML-Dateien mit dem
+     * zentralen MainController.
+     */
+    private void initializeTabControllers() {
+        Objects.requireNonNull(mainController, "mainController wurde nicht gesetzt");
+        Objects.requireNonNull(setupTabController,
+                "SetupTabController wurde nicht von FXMLLoader injiziert");
+        Objects.requireNonNull(stellariumControllTabController,
+                "StellariumControllTabController wurde nicht von FXMLLoader injiziert");
+
+        setupTabController.setMainController(mainController);
+        stellariumControllTabController.setMainController(mainController);
+        mainController.setSetupTabController(setupTabController);
+        mainController.setStellariumControllTabController(
+                stellariumControllTabController);
+    }
+
     // -------------------------------------------------------------------------
     // Button-Handler
     // -------------------------------------------------------------------------
@@ -199,11 +223,11 @@ public final class Gui {
         stellariumVerbinden.setOnAction(event -> handleStellariumVerbinden());
         homingRoutine.setOnAction(event -> handleHomingRoutine());
         notStop.setOnAction(event -> handleNotStop());
-        auf.setOnAction(event -> appendFeedback("Steuerung: Auf"));
-        ab.setOnAction(event -> appendFeedback("Steuerung: Ab"));
-        stop.setOnAction(event -> appendFeedback("Steuerung: Stop"));
-        rechts.setOnAction(event -> appendFeedback("Steuerung: Rechts"));
-        links.setOnAction(event -> appendFeedback("Steuerung: Links"));
+        auf.setOnAction(event -> mainController.moveDirection("auf", geschwindigkeitAuswahl.getValue()));
+        ab.setOnAction(event -> mainController.moveDirection("ab", geschwindigkeitAuswahl.getValue()));
+        stop.setOnAction(event -> mainController.moveDirection("stop", geschwindigkeitAuswahl.getValue()));
+        rechts.setOnAction(event -> mainController.moveDirection("rechts", geschwindigkeitAuswahl.getValue()));
+        links.setOnAction(event -> mainController.moveDirection("links", geschwindigkeitAuswahl.getValue()));
         setSollPos.setOnAction(event -> handleSetSollPos());
     }
 
@@ -239,8 +263,9 @@ public final class Gui {
     /**
      * Bearbeitet einen verlorenen COM-Port.
      *
-     * <p>Der alte Port wird nicht automatisch erneut verbunden. Zuerst wird
-     * die Portliste neu geladen, damit die Auswahl nur noch aktuelle
+     * <p>
+     * Der alte Port wird nicht automatisch erneut verbunden. Zuerst wird die
+     * Portliste neu geladen, damit die Auswahl nur noch aktuelle
      * jSerialComm-Portobjekte enthält.</p>
      */
     public void handleVerbindungsabbruchTeleskop() {
@@ -374,9 +399,8 @@ public final class Gui {
     // -------------------------------------------------------------------------
     // Teleskop-Initialisierung
     // -------------------------------------------------------------------------
-
     public void initTelescopeParams(double maxSpeed, double speed, double minPosPan, double maxPosPan, double minPosTilt, double maxPosTilt) {
-        
+
         initDoubleSpinner(sollPosAlt, minPosTilt, maxPosTilt, 0.0, 0.1);
         initDoubleSpinner(sollPosAz, minPosPan, maxPosPan, 0.0, 0.1);
         geschwindigkeitAuswahl.setMin(0.1);
@@ -389,9 +413,8 @@ public final class Gui {
     // -------------------------------------------------------------------------
     // Positionsanzeige
     // -------------------------------------------------------------------------
-
     public void setPosition(double alt, double az) {
-        
+
         Platform.runLater(() -> {
             istPosAlt.setText(String.format(Locale.GERMANY, "%.6f", alt));
             istPosAz.setText(String.format(Locale.GERMANY, "%.6f", az));
@@ -405,6 +428,9 @@ public final class Gui {
         sollPosAlt.setDisable(!enabled);
         sollPosAz.setDisable(!enabled);
         setSollPos.setDisable(!enabled);
+        if (mainController.isConnectedSerial() && mainController.isConnectedStellarium()) {
+            setStellariumPos.setDisable(!enabled);
+        }
     }
 
     public void enableSteuerkreuz(boolean enabled) {
@@ -412,13 +438,16 @@ public final class Gui {
     }
 
     public void enableTabs(boolean enabled) {
-        tabPane.setDisable(!enabled);
+        if (mainController.isConnectedSerial() && mainController.isConnectedStellarium()) {
+            tabPane.setDisable(!enabled);
+        }
     }
 
     public void enableStopHomeButtons(boolean enabled) {
         notStop.setDisable(!enabled);
         homingRoutine.setDisable(!enabled);
     }
+
     public void enableAllControls(boolean enabled) {
         enablePositionen(enabled);
         enableSteuerkreuz(enabled);
@@ -429,7 +458,6 @@ public final class Gui {
     // -------------------------------------------------------------------------
     // Statusanzeigen
     // -------------------------------------------------------------------------
-
     public void statReferenziert(boolean active) {
         statHomed.setFill(active ? GRUEN : ROT);
     }

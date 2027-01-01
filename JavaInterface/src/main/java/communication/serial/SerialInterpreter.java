@@ -13,42 +13,60 @@ import gui.MainController;
 /**
  * Schnittstelle für die spätere Kommunikation mit dem ESP32.
  *
- * <p>Eingehende Daten werden direkt an den {@link MainController} weitergegeben.
+ * <p>
+ * Eingehende Daten werden direkt an den {@link MainController} weitergegeben.
  * Eine spätere serielle Verbindung kann gelesene Daten über
  * {@link #acceptReceivedData(String)} einreichen.</p>
  */
 public final class SerialInterpreter {
 
-    /** Zustände für Antworten, bei denen mehrere Zeilen folgen. */
+    /**
+     * Zustände für Antworten, bei denen mehrere Zeilen folgen.
+     */
     private enum AntwortZustand {
         KEINE,
         STATUS,
         PARAMS
     }
 
-    /** Empfänger für Daten- und Statusmeldungen in Richtung Anwendung. */
+    /**
+     * Empfänger für Daten- und Statusmeldungen in Richtung Anwendung.
+     */
     private final MainController mainController;
 
-    /** Der aktuell verwendete serielle Port. */
+    /**
+     * Der aktuell verwendete serielle Port.
+     */
     private SerialPort serialPort;
 
-    /** Daten werden erst verarbeitet, wenn eine vollständige Zeile vorliegt. */
+    /**
+     * Daten werden erst verarbeitet, wenn eine vollständige Zeile vorliegt.
+     */
     private final StringBuilder zeilenPuffer = new StringBuilder();
 
-    /** Aktuelle mehrzeilige Antwort. */
+    /**
+     * Aktuelle mehrzeilige Antwort.
+     */
     private AntwortZustand antwortZustand = AntwortZustand.KEINE;
 
-    /** Verhindert mehrere Meldungen für denselben Verbindungsabbruch. */
+    /**
+     * Verhindert mehrere Meldungen für denselben Verbindungsabbruch.
+     */
     private boolean verbindungVerlorenGemeldet = false;
 
-    /** Bereits empfangene Werte des Statusblocks. */
+    /**
+     * Bereits empfangene Werte des Statusblocks.
+     */
     private boolean statusHomed;
     private boolean statusGotoActive;
     private boolean statusMoveActive;
     private boolean statusFollowActive;
+    private boolean statusHomingActive;
     private int statusZeile = 0;
 
-    /** Bereits empfangene Werte des Parameterblocks. */
+    /**
+     * Bereits empfangene Werte des Parameterblocks.
+     */
     private double maxSpeed;
     private double speed;
     private double acceleration;
@@ -60,8 +78,7 @@ public final class SerialInterpreter {
     private int parameterZeile = 0;
 
     /**
-     * Erstellt den Interpreter und verbindet ihn mit dem zentralen
-     * Controller.
+     * Erstellt den Interpreter und verbindet ihn mit dem zentralen Controller.
      *
      */
     public SerialInterpreter(MainController mainController) {
@@ -144,7 +161,9 @@ public final class SerialInterpreter {
         return serialPort != null && serialPort.isOpen();
     }
 
-    /** Schließt die aktuelle Verbindung, falls vorhanden. */
+    /**
+     * Schließt die aktuelle Verbindung, falls vorhanden.
+     */
     public synchronized void disconnect() {
         if (serialPort != null) {
             SerialPort portToClose = serialPort;
@@ -161,13 +180,16 @@ public final class SerialInterpreter {
     // -------------------------------------------------------------------------
     // Befehle, die an den ESP gesendet werden
     // -------------------------------------------------------------------------
-
-    /** Stoppt sofort und löscht den Homing-Status. */
+    /**
+     * Stoppt sofort und löscht den Homing-Status.
+     */
     public void sendEStop() {
         sendCommand("E-Stop");
     }
 
-    /** Startet die Referenzfahrt. */
+    /**
+     * Startet die Referenzfahrt.
+     */
     public void startHoming() {
         sendCommand("Home");
     }
@@ -185,43 +207,59 @@ public final class SerialInterpreter {
         sendCommand("Goto " + number(az) + " " + number(alt));
     }
 
-    /** Fügt einen zeitgesteuerten Bewegungspunkt zur Warteschlange hinzu. */
+    /**
+     * Fügt einen zeitgesteuerten Bewegungspunkt zur Warteschlange hinzu.
+     */
     public void sendMove(double startzeit, double endzeit, double azimut, double hoehe) {
         sendCommand("Move " + number(startzeit) + " " + number(endzeit)
                 + " " + number(azimut) + " " + number(hoehe));
     }
 
-    /** Fährt die TILT-Achse nach oben. */
+    /**
+     * Fährt die TILT-Achse nach oben.
+     */
     public void sendAuf(double geschwindigkeit) {
         sendCommand("Auf " + number(geschwindigkeit));
     }
 
-    /** Fährt die TILT-Achse nach unten. */
+    /**
+     * Fährt die TILT-Achse nach unten.
+     */
     public void sendAb(double geschwindigkeit) {
         sendCommand("Ab " + number(geschwindigkeit));
     }
 
-    /** Fährt die PAN-Achse nach links. */
+    /**
+     * Fährt die PAN-Achse nach links.
+     */
     public void sendLinks(double geschwindigkeit) {
         sendCommand("Links " + number(geschwindigkeit));
     }
 
-    /** Fährt die PAN-Achse nach rechts. */
+    /**
+     * Fährt die PAN-Achse nach rechts.
+     */
     public void sendRechts(double geschwindigkeit) {
         sendCommand("Rechts " + number(geschwindigkeit));
     }
 
-    /** Hält kontrolliert an und leert die Bewegungswarteschlange. */
+    /**
+     * Hält kontrolliert an und leert die Bewegungswarteschlange.
+     */
     public void sendStop() {
         sendCommand("Stop");
     }
 
-    /** Fordert den aktuellen Parameterblock an. */
+    /**
+     * Fordert den aktuellen Parameterblock an.
+     */
     public void sendParams() {
         sendCommand("Params");
     }
 
-    /** Setzt die Standardgeschwindigkeit für beide Achsen. */
+    /**
+     * Setzt die Standardgeschwindigkeit für beide Achsen.
+     */
     public void sendSpeed(double geschwindigkeit) {
         sendCommand("Speed " + number(geschwindigkeit));
         try {
@@ -231,12 +269,16 @@ public final class SerialInterpreter {
         }
     }
 
-    /** Wandelt eine Zahl immer mit Punkt als Dezimaltrennzeichen um. */
+    /**
+     * Wandelt eine Zahl immer mit Punkt als Dezimaltrennzeichen um.
+     */
     private String number(double wert) {
         return String.format(Locale.US, "%.6f", wert);
     }
 
-    /** Sendet einen Befehl mit LF als Zeilenende. */
+    /**
+     * Sendet einen Befehl mit LF als Zeilenende.
+     */
     private boolean sendCommand(String befehl) {
         if (serialPort == null || !serialPort.isOpen()) {
             mainController.recieveFehler("Keine Verbindung zum ESP.");
@@ -255,8 +297,9 @@ public final class SerialInterpreter {
     // -------------------------------------------------------------------------
     // Verarbeitung empfangender Daten
     // -------------------------------------------------------------------------
-
-    /** Wird vom jSerialComm-Listener aufgerufen, wenn Daten verfügbar sind. */
+    /**
+     * Wird vom jSerialComm-Listener aufgerufen, wenn Daten verfügbar sind.
+     */
     private synchronized void leseEmpfangeneDaten(SerialPort portForListener) {
         if (serialPort != portForListener || !portForListener.isOpen()) {
             return;
@@ -274,7 +317,9 @@ public final class SerialInterpreter {
         }
     }
 
-    /** Wird aufgerufen, wenn jSerialComm den Portverlust erkennt. */
+    /**
+     * Wird aufgerufen, wenn jSerialComm den Portverlust erkennt.
+     */
     private synchronized void verbindungVerloren(SerialPort portForListener) {
         if (serialPort != portForListener || verbindungVerlorenGemeldet) {
             return;
@@ -318,7 +363,9 @@ public final class SerialInterpreter {
         }
     }
 
-    /** Verarbeitet eine vollständige Antwortzeile. */
+    /**
+     * Verarbeitet eine vollständige Antwortzeile.
+     */
     private void verarbeiteZeile(String zeile) {
         String klein = zeile.toLowerCase(Locale.ROOT);
 
@@ -382,7 +429,9 @@ public final class SerialInterpreter {
         // Noch keine Methode vorhanden für: " + zeile
     }
 
-    /** Wertet eine Zeile des Statusblocks aus. */
+    /**
+     * Wertet eine Zeile des Statusblocks aus.
+     */
     private void verarbeiteStatusZeile(String klein) {
         statusZeile++;
 
@@ -395,6 +444,8 @@ public final class SerialInterpreter {
                 statusMoveActive = parseBool(klein, "moveactive");
             } else if (klein.startsWith("followactive:")) {
                 statusFollowActive = parseBool(klein, "followactive");
+            } else if (klein.startsWith("homingactive:")) {
+                statusHomingActive = parseBool(klein, "homingactive");
             } else {
                 throw new NumberFormatException();
             }
@@ -404,14 +455,16 @@ public final class SerialInterpreter {
             return;
         }
 
-        if (statusZeile == 4) {
+        if (statusZeile == 5) {
             mainController.recieveStatus(statusHomed, statusGotoActive,
-                    statusMoveActive, statusFollowActive);
+                    statusMoveActive, statusFollowActive, statusHomingActive);
             antwortZustand = AntwortZustand.KEINE;
         }
     }
 
-    /** Wertet eine Zeile des Parameterblocks aus. */
+    /**
+     * Wertet eine Zeile des Parameterblocks aus.
+     */
     private void verarbeiteParameterZeile(String klein) {
         if (klein.equals("+ok")) {
             mainController.recieveParams(maxSpeed, speed, acceleration,
@@ -447,7 +500,9 @@ public final class SerialInterpreter {
         }
     }
 
-    /** Wertet die Positionsantwort "Pan: ... Tilt: ..." aus. */
+    /**
+     * Wertet die Positionsantwort "Pan: ... Tilt: ..." aus.
+     */
     private void verarbeitePosition(String klein) {
         try {
             int tiltStart = klein.indexOf("tilt:");
@@ -465,7 +520,9 @@ public final class SerialInterpreter {
         }
     }
 
-    /** Liest einen Boolean-Wert aus einer Statuszeile. */
+    /**
+     * Liest einen Boolean-Wert aus einer Statuszeile.
+     */
     private boolean parseBool(String klein, String name) {
         String wert = klein.substring(name.length() + 1).trim();
         if ("0".equals(wert)) {
@@ -477,7 +534,9 @@ public final class SerialInterpreter {
         throw new NumberFormatException();
     }
 
-    /** Liest die erste Zahl hinter einem Doppelpunkt. */
+    /**
+     * Liest die erste Zahl hinter einem Doppelpunkt.
+     */
     private double parseDouble(String klein, String name) {
         String wert = klein.substring(name.length() + 1).trim();
         return Double.parseDouble(wert.split("\\s+")[0]);

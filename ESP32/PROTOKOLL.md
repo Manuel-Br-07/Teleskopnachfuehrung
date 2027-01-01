@@ -48,6 +48,7 @@ Homed: <0|1>
 GotoActive: <0|1>
 MoveActive: <0|1>
 FollowActive: <0|1>
+HomingActive: <0|1>
 ```
 
 `FollowActive` zeigt eine aktive zeitgesteuerte Bewegung an.

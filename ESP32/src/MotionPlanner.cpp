@@ -477,6 +477,7 @@ void MotionPlanner::sendStatus() const
     Serial.println("GotoActive: " + String(gotoActive));
     Serial.println("MoveActive: " + String(::MoveActive));
     Serial.println("FollowActive: " + String(::FolowActive));
+    Serial.println("HomingActive: " + String(::HomingState != 0));
 }
 
 void MotionPlanner::sendParams() const
